@@ -1,0 +1,84 @@
+name: Build and release
+
+# Every push to main builds the Android app and the browser extension, numbers them
+# automatically (see scripts/version.py) and publishes a GitHub release. The app and the
+# extension then find the new build by themselves.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**/*.md", "docs/**", "LICENSE", ".github/ISSUE_TEMPLATE/**"]
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Android build tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq aapt dalvik-exchange apksigner zipalign libandroid-23-java default-jdk-headless
+
+      - name: Work out the version
+        id: v
+        run: python3 scripts/version.py | tee -a "$GITHUB_OUTPUT"
+
+      - name: Restore the signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
+
+      - name: Build the Android app
+        env:
+          KS_FILE: ${{ runner.temp }}/release.p12
+          KS_PASS: ${{ secrets.KS_PASS }}
+          VERSION_NAME: ${{ steps.v.outputs.name }}
+          VERSION_CODE: ${{ steps.v.outputs.code }}
+          BUILD: ${{ steps.v.outputs.build }}
+          COMMIT: ${{ steps.v.outputs.commit }}
+        run: bash app/build.sh
+
+      - name: Collect the files
+        env:
+          TAG: ${{ steps.v.outputs.tag }}
+        run: |
+          mkdir dist
+          cp app/out/IUL-Mobile.apk "dist/IUL-Mobile-${TAG}.apk"
+          bash scripts/package-extension.sh "${{ steps.v.outputs.name }}" "${{ steps.v.outputs.build }}" "dist/iul-extension-${TAG}.zip"
+          git archive --format=zip --prefix=iul/ -o "dist/iul-source-${TAG}.zip" HEAD
+
+      - name: Write version.json and release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          python3 scripts/make_release.py
+          "${{ steps.v.outputs.name }}" "${{ steps.v.outputs.tag }}" "${{ steps.v.outputs.code }}"
+          "${{ steps.v.outputs.build }}" "${{ steps.v.outputs.commit }}" "${{ steps.v.outputs.prev }}" dist
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.v.outputs.tag }}
+          NAME: ${{ steps.v.outputs.name }}
+        run: |
+          # stable file names let "releases/latest/download/..." links always point at the newest build
+          cp "dist/IUL-Mobile-${TAG}.apk" dist/IUL-Mobile.apk
+          cp "dist/iul-extension-${TAG}.zip" dist/iul-extension.zip
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "IUL Mobile ${NAME}" --notes-file dist/RELEASE_NOTES.md --latest \
+            dist/IUL-Mobile.apk "dist/IUL-Mobile-${TAG}.apk" dist/iul-extension.zip "dist/iul-extension-${TAG}.zip" \
+            "dist/iul-source-${TAG}.zip" dist/version.json dist/SHA256SUMS.txt
+
+      - name: Keep only the latest build and two fallbacks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release list --limit 100 --json tagName,createdAt --jq 'sort_by(.createdAt) | reverse | .[3:] | .[].tagName' |
+            while read -r old; do gh release delete "$old" --cleanup-tag --yes; done

@@ -1,0 +1,1011 @@
+(() => {
+  if (document.querySelector('meta[name=iux-offline]')) return;
+  const IUX_VERSION = '__IUX_VERSION__', REPO = 'AnasRiz911/iul';
+  const root = document.documentElement, KEY = 'iux-off';
+  let off = false;
+  try { off = localStorage.getItem(KEY) === '1'; } catch {}
+  const el = (tag, props, ...kids) => {
+    const n = Object.assign(document.createElement(tag), props || {});
+    kids.flat().forEach(k => k != null && n.append(k));
+    return n;
+  };
+
+  const flip = () => { try { localStorage.setItem(KEY, off ? '0' : '1'); } catch {} location.reload(); };
+  if (off) {
+    const t = el('button', { className: 'iux-toggle', type: 'button', textContent: 'New UI' });
+    t.onclick = flip; document.body.append(t);
+    root.classList.add('iux-ready'); window.__iuxReady = 1; return;
+  }
+
+  root.classList.add('iux');
+
+  /* ---------- theme (follows the phone) ---------- */
+  const applyTheme = d => { window.__dark = !!d; root.dataset.iuxTheme = d ? 'dark' : 'light'; };
+  window.__iuxTheme = applyTheme;
+  applyTheme(typeof window.__dark === 'boolean' ? window.__dark : matchMedia('(prefers-color-scheme: dark)').matches);
+
+  let vp = document.querySelector('meta[name=viewport]');
+  if (!vp) document.head.append(vp = el('meta', { name: 'viewport' }));
+  let zoom = !!window.__zoom;
+  if (!window.__iulapp) try { zoom = localStorage.getItem('iux-zoom') === '1'; } catch {}
+  vp.content = 'width=device-width, initial-scale=1, viewport-fit=cover' + (zoom ? '' : ', maximum-scale=1, user-scalable=no');
+  root.classList.toggle('iux-nozoom', !zoom);
+
+  /* ---------- icons (Material Symbols style paths) ---------- */
+  const P = {
+    home: 'M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z',
+    school: 'M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3L1 9l11 6 9-4.91V17h2V9L12 3z',
+    assignment: 'M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z',
+    campaign: 'M18 11v2h4v-2h-4zm-2 6.61c.96.71 2.21 1.65 3.2 2.39.4-.53.8-1.07 1.2-1.6-.99-.74-2.24-1.68-3.2-2.4-.4.54-.8 1.08-1.2 1.61zM20.4 5.6c-.4-.53-.8-1.07-1.2-1.6-.99.74-2.24 1.68-3.2 2.4.4.53.8 1.07 1.2 1.6.96-.72 2.21-1.65 3.2-2.4zM4 9c-1.1 0-2 .9-2 2v2c0 1.1.9 2 2 2h1v4h2v-4h1l5 3V6L8 9H4zm11.5 3c0-1.33-.58-2.53-1.5-3.35v6.69c.92-.81 1.5-2.01 1.5-3.34z',
+    menu: 'M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z',
+    search: 'M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z',
+    close: 'M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',
+    back: 'M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z',
+    fwd: 'M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z',
+    send: 'M2.01 21L23 12 2.01 3 2 10l15 2-15 2z',
+    person: 'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z',
+    lock: 'M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z',
+    key: 'M12.65 10C11.83 7.67 9.61 6 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6c2.61 0 4.83-1.67 5.65-4H17v4h4v-4h2v-4H12.65zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z',
+    chat: 'M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z',
+    forum: 'M21 6h-2v9H6v2c0 .55.45 1 1 1h11l4 4V7c0-.55-.45-1-1-1zm-4 6V3c0-.55-.45-1-1-1H3c-.55 0-1 .45-1 1v14l4-4h10c.55 0 1-.45 1-1z',
+    bookmark: 'M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2z',
+    event: 'M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z',
+    doc: 'M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z',
+    card: 'M20 4H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z',
+    badge: 'M20 7h-5V4c0-1.1-.9-2-2-2h-2c-1.1 0-2 .9-2 2v3H4c-1.1 0-2 .9-2 2v11c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V9c0-1.1-.9-2-2-2zM11 4h2v5h-2V4zM9 12c.83 0 1.5.67 1.5 1.5S9.83 15 9 15s-1.5-.67-1.5-1.5S8.17 12 9 12zm3 6H6v-.43c0-.6.36-1.15.92-1.39.64-.28 1.34-.43 2.08-.43s1.44.15 2.08.43c.56.24.92.79.92 1.39V18zm6-1h-4v-2h4v2zm0-3h-4v-2h4v2z',
+    bell: 'M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z',
+    logout: 'M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z',
+    edit: 'M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z',
+    quiz: 'M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-6 15h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 11.9 13 12.5 13 14h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z',
+    work: 'M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z',
+    folder: 'M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z',
+    mail: 'M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z',
+    book: 'M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z',
+    link: 'M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z',
+    up: 'M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z',
+    down: 'M15 3H6c-.83 0-1.54.5-1.84 1.22l-3.02 7.05c-.09.23-.14.47-.14.73v2c0 1.1.9 2 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L9.83 23l6.59-6.59c.36-.36.58-.86.58-1.41V5c0-1.1-.9-2-2-2zm4 0v12h4V3h-4z',
+    reply: 'M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z',
+    check: 'M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
+    more: 'M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z',
+    refresh: 'M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z',
+    expand: 'M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z',
+    upload: 'M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z',
+    tune: 'M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z',
+    palette: 'M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z',
+    eye: 'M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z',
+    dash: 'M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z',
+    chev: 'M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z',
+    copy: 'M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z'
+  };
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = (n, cls) => {
+    const s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
+    s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('class', 'iux-i' + (cls ? ' ' + cls : ''));
+    p.setAttribute('d', P[n] || P.link); s.append(p); return s;
+  };
+  const icon = t => (['log ?out:logout', 'password:key', 'late ?fee|fee|pay:card', 'notification:bell', 'dashboard:dash',
+    'basic|update|correction:edit', 'profile|card:badge', 'assign:assignment', 'syllabus|curriculum:book', 'exam|quiz:quiz',
+    'calend:event', 'status:assignment', 'form|document|application|file:folder', 'circular|order|guide:campaign',
+    'learn|class|session|seminar|portal:school', 'project:work', 'service|request:tune', 'contact|ticket:mail',
+    'forum|discussion:forum', 'blog:edit', 'registration:refresh', 'job:work', 'bookmark:bookmark', 'integral:school']
+    .map(s => s.split(/:(?=[a-z]+$)/)).find(([k]) => new RegExp(k, 'i').test(t)) || [0, 'link'])[1];
+  const cookie = (cx, cy, r, n, a) => {
+    let d = '';
+    for (let i = 0; i <= 120; i++) { const t = i / 120 * Math.PI * 2, rr = r * (1 + a * Math.cos(n * t)); d += (i ? 'L' : 'M') + (cx + rr * Math.cos(t)).toFixed(1) + ' ' + (cy + rr * Math.sin(t)).toFixed(1); }
+    return d + 'Z';
+  };
+  const clean = t => (t || '').replace(/\s+/g, ' ').trim();
+  const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const toast = msg => {
+    document.querySelector('.iux-snack')?.remove();
+    const s = el('div', { className: 'iux-snack', textContent: msg });
+    document.body.append(s); setTimeout(() => s.classList.add('out'), 2600); setTimeout(() => s.remove(), 3000);
+  };
+
+  /* ---------- press ripple ---------- */
+  const RIPPLE = '.iux-btn,.iux-tile,.iux-note,.iux-row,.iux-chips button,.iux-doc,.iux-pdf,.iux-find,.iux-send,.iux-iconbtn,.iux-pill-main,.iux-quick button,.iux-drawer a,.iux-li,.iux-x,.btn';
+  document.addEventListener('pointerdown', e => {
+    const t = e.target.closest?.(RIPPLE);
+    if (!t) return;
+    const r = t.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2;
+    const s = el('span', { className: 'iux-ripple' });
+    s.style.cssText = 'width:' + d + 'px;height:' + d + 'px;left:' + (e.clientX - r.left - d / 2) + 'px;top:' + (e.clientY - r.top - d / 2) + 'px';
+    t.append(s); s.addEventListener('animationend', () => s.remove());
+  }, { passive: true });
+
+  /* ---------- overlay hygiene: no stuck tint after Back / restore ---------- */
+  const hideModal = m => {
+    try { const i = window.bootstrap?.Modal?.getInstance(m); if (i) { i.hide(); return; } } catch {}
+    try { if (window.jQuery?.fn?.modal) { window.jQuery(m).modal('hide'); return; } } catch {}
+    m.classList.remove('show'); m.style.display = 'none'; m.setAttribute('aria-hidden', 'true'); sweep(true);
+  };
+  const modalOpen = () => document.querySelector('.modal.show, .modal[style*="display: block"]');
+  let sheetClose = () => {};
+  function sweep(force) {
+    if (!modalOpen()) {
+      document.querySelectorAll('.modal-backdrop').forEach(b => {
+        const seen = +b.dataset.iuxSeen || 0;
+        if (force || (seen && Date.now() - seen > 700)) b.remove(); else if (!seen) b.dataset.iuxSeen = Date.now();
+      });
+      if (!document.querySelector('.modal-backdrop') && document.body.classList.contains('modal-open')) {
+        document.body.classList.remove('modal-open');
+        document.body.style.removeProperty('overflow'); document.body.style.removeProperty('padding-right');
+      }
+    }
+  }
+  const settle = () => { sweep(true); sheetClose(); };
+  ['pageshow', 'popstate', 'visibilitychange', 'focus', 'resume'].forEach(n => addEventListener(n, () => { if (document.visibilityState !== 'hidden') { settle(); setTimeout(sweep, 800); } }));
+  addEventListener('pagehide', sheetClose);
+  setInterval(sweep, 1200);
+  window.__iuxBack = () => {
+    const m = modalOpen();
+    if (m) { hideModal(m); return true; }
+    if (window.__iuxChatBack?.()) return true;
+    if (document.querySelector('.iux-sheet.open')) { sheetClose(); return true; }
+    return false;
+  };
+
+  const wrapTables = () => document.querySelectorAll('table:not([data-iux])').forEach(t => {
+    t.dataset.iux = 1;
+    const box = el('div', { className: 'iux-scroll' });
+    t.before(box); box.append(t);
+  });
+
+  const path = location.pathname;
+  const hasLogin = !!document.querySelector('input[type=password]');
+  const portal = /^\/(student-ad|lms-ad)/.test(path) && !hasLogin;
+  const lms = /^\/lms-ad/.test(path);
+  const fileName = src => decodeURIComponent(src.split('?')[0].split('/').pop()).replace(/\.pdf$/i, '').replace(/[_]+/g, ' ');
+
+  /* ---------- announcement popups: tidy dialog with a proper close button ---------- */
+  document.querySelectorAll('.modal').forEach(m => {
+    const slides = m.querySelectorAll('.carousel-item');
+    const carousel = m.querySelector('.carousel');
+    if (!slides.length || !carousel) return;
+    const list = el('div', { className: 'iux-pop' });
+    slides.forEach(slide => {
+      slide.querySelectorAll('iframe, embed, img').forEach(n => {
+        const src = n.getAttribute('src') || '';
+        if (/\.pdf/i.test(src)) {
+          const row = el('a', { className: 'iux-doc', href: src });
+          row.append(el('i', {}, svg('doc')), el('span', { textContent: fileName(src) }), el('em', { textContent: 'Open' }));
+          list.append(row);
+        } else if (src) list.append(el('img', { src, alt: 'Announcement' }));
+      });
+    });
+    if (!list.children.length) return;
+    carousel.replaceWith(list);
+    m.classList.add('iux-popup');
+    let head = m.querySelector('.modal-header');
+    if (!head) { head = el('div', { className: 'modal-header' }); (m.querySelector('.modal-content') || m).prepend(head); }
+    const x = el('button', { type: 'button', className: 'iux-x' }, svg('close'));
+    x.setAttribute('aria-label', 'Close announcements');
+    x.onclick = e => { e.preventDefault(); e.stopPropagation(); hideModal(m); };
+    head.replaceChildren(el('h3', { className: 'iux-pop-title' }, svg('campaign'), el('span', { textContent: 'Announcements' })), x);
+  });
+
+  /* ---------- forum and blog pages ---------- */
+  const main = document.querySelector('.content-wrapper');
+  main?.querySelectorAll('a, button, input[type=submit]').forEach(b => {
+    const t = (b.value || b.textContent).trim().toLowerCase();
+    const kind = { back: 'back', 'add new': 'add', reply: 'reply' }[t];
+    if (kind) b.classList.add('iux-btn', 'iux-' + kind);
+  });
+  main?.querySelectorAll('h1, h2, h3, h4, h5, h6, span, p, small, div').forEach(n => {
+    const own = [...n.childNodes].filter(c => c.nodeType === 3).map(c => c.textContent).join(' ').trim();
+    if (/^author\s*:\s*(.+)/i.test(own)) { n.classList.add('iux-author'); n.closest('.card')?.classList.add('iux-post'); }
+    if (/^forum(\s+pro\s+max)?$|^forum\s*$/i.test(n.textContent.trim().replace(/\s+/g, ' '))) n.classList.add('iux-forum-title');
+  });
+
+  const hideBroken = i => i.classList.add('iux-hide');
+  document.querySelectorAll('img').forEach(i => {
+    if (i.complete && i.getAttribute('src') && !i.naturalWidth) hideBroken(i);
+    else i.addEventListener('error', () => hideBroken(i), { once: true });
+  });
+  document.querySelectorAll('iframe[src*=".pdf"], embed[src*=".pdf"]').forEach(f =>
+    f.replaceWith(el('a', { className: 'iux-pdf', href: f.getAttribute('src') }, svg('doc'), 'Open PDF')));
+  document.querySelectorAll('video').forEach(v => v.preload = 'metadata');
+
+  /* ---------- sign-in screen ---------- */
+  function setupLogin(pw) {
+    const form = pw.form || pw.closest('form');
+    if (!form || document.querySelector('.iux-auth-screen')) return;
+    const user = form.querySelector('input[name=stu_email]') || form.querySelector('input[type=text], input[type=email], input[type=number]');
+    const code = form.querySelector('input[name=security_code]');
+    root.classList.add('iux-auth');
+    const fields = [user, pw, code].filter(Boolean);
+    const submit = form.querySelector('[type=submit]') || form.querySelector('button:not([type=button])') || form.querySelector('input[type=button], a.btn, button');
+    const label = inp => clean((inp.id && form.querySelector('label[for="' + inp.id + '"]')?.textContent) || inp.placeholder || '');
+    const defaults = new Map([[user, 'Enrollment number'], [pw, 'Password'], [code, 'Captcha code']]);
+    const holders = new Map();
+    fields.forEach(inp => {
+      let n = inp;
+      while (n.parentElement && n.parentElement !== form) { const p = n.parentElement; if (fields.some(o => o !== inp && p.contains(o))) break; n = p; }
+      holders.set(inp, n !== inp ? n : null);
+    });
+    const wraps = new Map();
+    fields.forEach(inp => {
+      const w = el('div', { className: 'iux-field' + (inp === code ? ' iux-field-code' : '') });
+      const place = holders.get(inp) || inp;
+      inp.placeholder = label(inp) || defaults.get(inp);
+      inp.setAttribute('autocomplete', inp === pw ? 'current-password' : 'username');
+      place.before(w);
+      w.append(el('span', { className: 'iux-lead' }, svg(inp === pw ? 'lock' : inp === code ? 'key' : 'person')), inp);
+      wraps.set(inp, w);
+    });
+    // the captcha picture and its reload control travel with the captcha field
+    if (code) {
+      const home = holders.get(code) || form;
+      const pic = home.querySelector('img') || form.querySelector('img');
+      const w = wraps.get(code);
+      if (pic) { const tile = el('span', { className: 'iux-cap' }); tile.append(pic); [...home.querySelectorAll('a, button')].filter(b => b !== submit && !b.contains(code) && (!b.textContent.trim() || /refresh|reload/i.test(b.textContent + b.title))).forEach(b => tile.append(b)); w.before(el('div', { className: 'iux-capbar' }, el('span', { textContent: 'Type the code you see' }), tile)); }
+    }
+    holders.forEach((h, inp) => { if (h && !h.querySelector('input, img') && h !== form) h.classList.add('iux-gone'); else if (h) h.classList.add('iux-loose'); });
+    form.querySelectorAll('label, .input-group-text').forEach(l => l.classList.add('iux-gone'));
+    if (submit) submit.classList.add('iux-sr');
+    // eye toggle for the password
+    const eye = el('button', { type: 'button', className: 'iux-eye' }, svg('eye'));
+    eye.setAttribute('aria-label', 'Show password');
+    eye.onclick = () => { pw.type = pw.type === 'password' ? 'text' : 'password'; eye.classList.toggle('on', pw.type === 'text'); };
+    wraps.get(pw).append(eye);
+    // arrow button sits in the last field, like a one-line sign-in
+    const last = wraps.get(code || pw);
+    const go = el('button', { type: 'button', className: 'iux-go' }, svg('fwd'));
+    go.setAttribute('aria-label', 'Sign in');
+    go.onclick = () => { if (submit) submit.click(); else form.requestSubmit?.(); };
+    last.append(go);
+    if (code) code.setAttribute('inputmode', 'text');
+
+    const art = el('div', { className: 'iux-art-card' });
+    art.innerHTML = '<svg viewBox="0 0 320 250" class="iux-art" aria-hidden="true">' +
+      '<path class="a-blob" style="fill:var(--ter-c)" d="' + cookie(232, 112, 80, 8, .07) + '"/>' +
+      '<path class="a-blob b2" style="fill:var(--pri-c)" d="' + cookie(66, 196, 36, 6, .1) + '"/>' +
+      '<circle class="a-dot d1" cx="44" cy="56" r="5" style="fill:var(--ter)"/><circle class="a-dot d2" cx="68" cy="44" r="8" style="fill:var(--ter)"/>' +
+      '<circle class="a-dot d3" cx="98" cy="36" r="12" style="fill:var(--ter)"/>' +
+      '<g class="a-cap" style="fill:none;stroke:var(--ink);stroke-width:7;stroke-linecap:round;stroke-linejoin:round">' +
+      '<path pathLength="1" class="a-line" d="M58 124 L160 80 L262 124 L160 168 Z"/>' +
+      '<path pathLength="1" class="a-line l2" d="M106 146 V184 C106 202 214 202 214 184 V146"/>' +
+      '<path pathLength="1" class="a-line l3" d="M254 128 V176"/></g>' +
+      '<circle class="a-dot d4" cx="254" cy="184" r="9" style="fill:var(--pri)"/></svg>';
+    const brand = el('div', { className: 'iux-brand' });
+    brand.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="' + cookie(20, 20, 17, 8, .09) + '" style="fill:var(--ter)"/><path d="M13 22 L20 12 L27 22 Z" style="fill:var(--on-ter)"/></svg>';
+    brand.append(el('span', { textContent: 'Integral' }));
+    const back = el('button', { type: 'button', className: 'iux-iconbtn' }, svg('back'));
+    back.setAttribute('aria-label', 'Back');
+    back.onclick = () => history.back();
+    if (history.length <= 1) back.style.display = 'none';
+
+    const quick = el('button', { type: 'button', className: 'iux-pill-main' }, svg('key'), el('span', {}));
+    const forget = el('button', { type: 'button', className: 'iux-text-btn', textContent: 'Remove saved login' });
+    quick.onclick = () => { location.href = 'iulapp://quick'; };
+    forget.onclick = () => { location.href = 'iulapp://forget'; };
+    window.__iuxLogin = on => {
+      window.__hasLogin = !!on;
+      quick.lastChild.textContent = on ? 'Quick login' : 'Save login for quick sign-in';
+      forget.style.display = on ? '' : 'none';
+    };
+    window.__iuxLogin(window.__hasLogin);
+
+    const screen = el('div', { className: 'iux-auth-screen' });
+    const slot = el('div', { className: 'iux-auth-form' });
+    screen.append(el('div', { className: 'iux-auth-bar' }, back, brand), art,
+      el('h1', { className: 'iux-auth-title', textContent: 'Welcome back!' }),
+      quick, forget, el('div', { className: 'iux-or', textContent: 'OR' }), slot,
+      el('p', { className: 'iux-legal', textContent: 'IUL Mobile is an unofficial student app. Your saved login stays on this phone, protected by your screen lock.' }));
+    document.body.append(screen);
+    slot.append(form);
+    form.classList.add('iux-form');
+    window.__iuxLoginReady = 1;
+  }
+  const pwField = document.querySelector('input[name=stu_password]') || document.querySelector('input[type=password]');
+  if (pwField) setupLogin(pwField);
+
+  /* ---------- search index and assignments ---------- */
+  const PAGES = [['all-notification', 'Notices'], ['circular', 'Circulars'], ['syllabus', 'Syllabus'], ['curriculum', 'Curriculum'],
+    ['my-assignments', 'My Assignments'], ['academic-calendar', 'Academic Calendar'], ['semester-calender', 'Semester Calendar'],
+    ['imp-guidelines', 'Important Guidelines'], ['assignment-guidelines', 'Assignment Guidelines'], ['exam-guidelines', 'Exam Guidelines'],
+    ['project-guidelines', 'Project Guidelines'], ['fee-receipt-list', 'Fee Receipts'], ['ticket-list', 'Tickets'], ['dashboard', 'Home']];
+
+  async function buildIndex(progress) {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem('iux-index'));
+      if (saved && Date.now() - saved.at < 600000) return saved.items;
+    } catch {}
+    const items = [];
+    let done = 0;
+    await Promise.all(PAGES.map(async ([slug, name]) => {
+      const url = location.origin + '/student-ad/' + slug + '.php';
+      try {
+        const res = await fetch(url, { credentials: 'same-origin' });
+        const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+        if (!res.ok || doc.querySelector('input[type=password]')) return;
+        const r = doc.querySelector('.content-wrapper') || doc.body;
+        r.querySelectorAll('script, style, .modal').forEach(n => n.remove());
+        r.querySelectorAll('tr, li, p, h4, h5, h6').forEach(n => {
+          if (n.querySelector('tr, li, p') || n.closest('li p, tr p')) return;
+          n.querySelectorAll('br').forEach(br => br.replaceWith(' '));
+          const text = clean(n.textContent).slice(0, 160);
+          if (text.length < 6) return;
+          const href = n.querySelector('a[href]')?.getAttribute('href');
+          const link = href && !/^(#|javascript:)|logout|delete|remove/i.test(href) ? new URL(href, url).href : '';
+          items.push({ type: /\.pdf/i.test(link) ? 'Files' : slug === 'all-notification' ? 'Notices' : 'Content', text, where: name, url: link || url, find: link ? '' : text });
+        });
+        r.querySelectorAll('a[href*=".pdf"]').forEach(a => {
+          const link = new URL(a.getAttribute('href'), url).href;
+          items.push({ type: 'Files', text: decodeURIComponent(link.split('/').pop()).replace(/\.pdf$/i, ''), where: name, url: link });
+        });
+      } catch {} finally { progress(++done, PAGES.length); }
+    }));
+    try {
+      (await assignmentList()).forEach(c => items.push({ type: 'Courses', text: c.code + ' ' + c.name,
+        where: c.done ? 'Assignment uploaded' : 'Assignment not uploaded', url: c.url }));
+    } catch {}
+    const unique = [...new Map(items.map(i => [i.type + i.text + i.url, i])).values()];
+    try { sessionStorage.setItem('iux-index', JSON.stringify({ at: Date.now(), items: unique })); } catch {}
+    return unique;
+  }
+
+  async function assignmentList() {
+    const base = location.origin + '/lms-ad-1970/dashboard.php';
+    const res = await fetch(base, { credentials: 'same-origin' });
+    const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+    const byUrl = new Map();
+    doc.querySelectorAll('a[href*="upload-assignment"]').forEach(link => {
+      const url = new URL(link.getAttribute('href'), base).href;
+      const item = byUrl.get(url) || { url, code: '', name: '', done: false };
+      const card = link.closest('.mycard');
+      if (card) {
+        item.code = (card.querySelector('h5')?.textContent || '').split(':').pop().trim();
+        item.name = card.querySelector('.sp-label')?.textContent.trim() || '';
+      }
+      item.done ||= /view|update/i.test(link.textContent);
+      byUrl.set(url, item);
+    });
+    return [...byUrl.values()].filter(c => c.name);
+  }
+
+  async function assignments(box, onCount) {
+    box.textContent = 'Loading your courses…';
+    box.classList.add('iux-loading');
+    const base = location.origin + '/lms-ad-1970/dashboard.php';
+    try {
+      const cards = await assignmentList();
+      if (!cards.length) throw new Error('none');
+      box.textContent = ''; box.classList.remove('iux-loading');
+      const left = cards.filter(c => !c.done).length;
+      onCount?.(left, cards.length);
+      if (!onCount) box.append(el('p', { className: 'iux-count', textContent: left ? left + ' not yet uploaded' : 'All uploaded ✓' }));
+      cards.sort((a, b) => a.done - b.done).forEach(c => {
+        const row = el('a', { className: 'iux-row', href: c.url });
+        const info = el('span', {});
+        info.append(el('small', { textContent: c.code }), el('b', { textContent: c.name }));
+        row.append(info, el('em', { className: c.done ? 'ok' : '', textContent: c.done ? 'View' : 'Upload' }));
+        box.append(row);
+      });
+    } catch {
+      box.textContent = ''; box.classList.remove('iux-loading');
+      box.append(el('a', { className: 'iux-pdf', href: base }, svg('school'), 'Open My Learning to see assignments'));
+    }
+  }
+
+  function openSearch(links) {
+    const prev = document.querySelector('.iux-search-page');
+    if (prev && !prev.classList.contains('iux-closing')) return;
+    prev?.remove();
+    const page = el('div', { className: 'iux-search-page' });
+    const input = el('input', { type: 'search', placeholder: 'Search pages, courses, notices, files' });
+    input.setAttribute('aria-label', 'Search the portal');
+    const x = el('button', { type: 'button', className: 'iux-iconbtn' }, svg('close'));
+    x.setAttribute('aria-label', 'Close search');
+    const bar = el('div', { className: 'iux-search-head' }, el('span', { className: 'iux-lead' }, svg('search')), input, x);
+    const chips = el('div', { className: 'iux-chips' }), status = el('small', {}), out = el('div', { className: 'iux-results' });
+    const panel = el('div', { className: 'iux-panel' }, el('div', { className: 'iux-grip' }), bar, chips, status, out);
+    page.append(panel);
+    page.onclick = e => { if (e.target === page) history.back(); };
+    let kind = 'All', index = [];
+    const pages = [...links].map(([url, text]) => ({ type: 'Pages', text, where: 'Menu', url }));
+    const draw = () => {
+      const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+      const hits = pages.concat(index).filter(i => (kind === 'All' || i.type === kind) && words.every(w => (i.text + ' ' + i.where).toLowerCase().includes(w)));
+      const order = ['Pages', 'Courses', 'Files', 'Notices', 'Content'];
+      hits.sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
+      out.textContent = '';
+      hits.slice(0, 60).forEach((i, n) => {
+        const row = el('a', { className: 'iux-note', href: i.url });
+        row.style.setProperty('--i', Math.min(n, 8));
+        const text = el('span', {});
+        text.append(el('b', { textContent: i.text }), el('small', { textContent: i.type + ' · ' + i.where }));
+        row.append(el('i', {}, svg({ Courses: 'school', Files: 'doc', Notices: 'campaign', Content: 'search' }[i.type] || icon(i.text))), text);
+        row.onclick = e => {
+          e.preventDefault();
+          try { if (i.find) sessionStorage.setItem('iux-find', i.find); } catch {}
+          if (/\.pdf/i.test(i.url)) location.href = i.url; else location.replace(i.url);
+        };
+        out.append(row);
+      });
+      if (!hits.length) out.append(el('p', { className: 'iux-empty', textContent: 'Nothing found. Try fewer words.' }));
+    };
+    ['All', 'Pages', 'Courses', 'Files', 'Notices', 'Content'].forEach(name => {
+      const c = el('button', { type: 'button', textContent: name });
+      if (name === kind) c.className = 'on';
+      c.onclick = () => { kind = name; chips.querySelector('.on')?.classList.remove('on'); c.classList.add('on'); draw(); };
+      chips.append(c);
+    });
+    const close = () => { page.classList.add('iux-closing'); setTimeout(() => page.remove(), 240); removeEventListener('popstate', close); };
+    history.pushState({ iuxSearch: 1 }, '');
+    addEventListener('popstate', close);
+    x.onclick = () => history.back();
+    input.oninput = draw;
+    document.body.append(page);
+    draw();
+    setTimeout(() => input.focus(), 120);
+    buildIndex((n, of) => status.textContent = 'Indexing ' + n + ' of ' + of + ' sections…')
+      .then(items => { index = items; status.textContent = ''; draw(); });
+  }
+
+  /* ---------- links that leave the app, version info, updates ---------- */
+  const ext = u => window.__iulapp ? 'iulapp://open?u=' + encodeURIComponent(u) : u;
+  const extLink = (cls, u, ...kids) => { const a = el('a', { className: cls, href: ext(u) }, ...kids); if (!window.__iulapp) { a.target = '_blank'; a.rel = 'noopener'; } return a; };
+  const semver = v => (String(v).replace(/^v/, '').split(/[.+-]/).slice(0, 3).map(n => parseInt(n, 10) || 0));
+  const newer = (a, b) => { const x = semver(a), y = semver(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
+  const iulv = window.__iulv || {};
+  const versionLine = () => window.__iulapp
+    ? 'App v' + (iulv.name || '?') + (iulv.build ? ' · build ' + iulv.build : '') + (iulv.commit && iulv.commit !== 'local' ? ' · ' + iulv.commit : '')
+    : 'Extension v' + (/^__/.test(IUX_VERSION) ? 'dev' : IUX_VERSION);
+  // The extension cannot update itself, so it looks for a newer release once a day and says where to get it.
+  async function extUpdate(force) {
+    if (window.__iulapp || /^__/.test(IUX_VERSION)) return null;
+    let c = null;
+    try { c = JSON.parse(localStorage.getItem('iux-upd')); } catch {}
+    if (!force && c && Date.now() - c.at < 864e5) return c.tag && newer(c.tag, IUX_VERSION) ? c : null;
+    try {
+      const r = await (await fetch('https://api.github.com/repos/' + REPO + '/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })).json();
+      const zip = (r.assets || []).find(a => /^iul-extension.*\.zip$/.test(a.name));
+      c = { at: Date.now(), tag: r.tag_name || '', url: zip ? zip.browser_download_url : r.html_url };
+      try { localStorage.setItem('iux-upd', JSON.stringify(c)); } catch {}
+      return c.tag && newer(c.tag, IUX_VERSION) ? c : null;
+    } catch { return null; }
+  }
+
+  /* ---------- automatic OTP ---------- */
+  const OTP_RE = /otp|one.?time|verification|passcode/i;
+  const otpFields = () => [...document.querySelectorAll('input')].filter(i => i.offsetParent && !i.disabled && !/hidden|password|checkbox|radio|submit|file/.test(i.type)
+    && (i.autocomplete === 'one-time-code' || OTP_RE.test(i.name + ' ' + i.id + ' ' + (i.placeholder || '') + ' ' + (i.getAttribute('aria-label') || ''))));
+  const digitBoxes = () => { const b = [...document.querySelectorAll('input[maxlength="1"]')].filter(i => i.offsetParent && !i.disabled && /text|tel|number/.test(i.type)); return b.length >= 4 && b.length <= 8 ? b : []; };
+  const setVal = (i, v) => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, v);
+    i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  let otpChip = null, otpAt = 0;
+  const chip = (text, live) => {
+    otpChip?.remove();
+    otpChip = el('div', { className: 'iux-otp' + (live ? ' live' : '') }, el('i', {}), el('span', { textContent: text }));
+    document.body.append(otpChip);
+    const mine = otpChip; setTimeout(() => { mine.classList.add('out'); setTimeout(() => mine.remove(), 400); }, live ? 240000 : 2400);
+  };
+  window.__iuxFillOtp = code => {
+    const one = otpFields(), boxes = digitBoxes();
+    if (boxes.length && boxes.length >= code.length && (!one.length || one[0].maxLength === 1)) { code.split('').forEach((c, n) => setVal(boxes[n], c)); boxes[Math.min(code.length, boxes.length) - 1].focus(); }
+    else if (one.length) setVal(one[0], one[0].maxLength > 0 ? code.slice(0, one[0].maxLength) : code);
+    else return false;
+    chip('OTP filled \u2713 \u2014 check it and continue'); return true;
+  };
+  const watchOtp = () => {
+    const f = otpFields(), b = digitBoxes();
+    f.forEach(i => { i.setAttribute('autocomplete', 'one-time-code'); i.setAttribute('inputmode', 'numeric'); });
+    if (window.__iulapp && (f.length || b.length) && Date.now() - otpAt > 30000) { otpAt = Date.now(); chip('Waiting for your OTP \u2014 reading SMS automatically', true); location.href = 'iulapp://otp'; }
+  };
+  setInterval(watchOtp, 1500);
+
+  /* ---------- the app shell ---------- */
+  const findDrawer = () => {
+    if (document.querySelector('.iux-drawer')) return;
+    const names = [...document.querySelectorAll('a')].filter(a => !a.closest('.iux-sheet, .iux-dock, .iux-chat, .iux-search-page') && /^\s*(private files|contact us|logout)\s*$/i.test(a.textContent));
+    if (names.length < 2) return;
+    let n = names[0];
+    while (n.parentElement && n.parentElement !== document.body) {
+      n = n.parentElement;
+      if (names.every(a => n.contains(a)) && /integral/i.test(n.textContent) && n.querySelectorAll('a').length <= 30) { n.classList.add('iux-drawer'); n.querySelectorAll('a[href]').forEach(a => { try { if (new URL(a.href).pathname === location.pathname) a.setAttribute('aria-current', 'page'); } catch {} }); return; }
+    }
+  };
+
+  if (portal && matchMedia('(max-width: 820px)').matches) {
+    root.classList.add('iux-portal');
+    if (lms) root.classList.add('iux-lms');
+    findDrawer();
+    const links = new Map();
+    document.querySelectorAll('#layout-menu a[href], #layout-navbar .dropdown-menu a[href], .iux-drawer a[href], .content-wrapper a[href]').forEach(a => {
+      const label = a.textContent.trim().replace(/\s+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace('Deatils', 'Details'), href = a.getAttribute('href');
+      if (!label || label.length > 34 || /^(#|javascript:)|\.pdf|^view/i.test(href) || /view attach|upload assignment|^explore$/i.test(label)) return;
+      if (!links.has(a.href)) links.set(a.href, label);
+    });
+    const tile = ([href, label]) => {
+      const a = el('a', { className: 'iux-tile', href });
+      a.append(el('i', {}, svg(icon(label))), el('span', { textContent: label }));
+      return a;
+    };
+
+    const top = el('div', { className: 'iux-top' });
+    const back = el('button', { type: 'button', className: 'iux-iconbtn' }, svg('back'));
+    back.setAttribute('aria-label', 'Back');
+    back.onclick = () => history.back();
+    const me = el('a', { href: '/student-ad/student-profile.php', className: 'iux-me' });
+    me.setAttribute('aria-label', 'My profile');
+    const photo = document.querySelector('#layout-navbar img[src*="uploads"]');
+    me.append(photo ? el('img', { src: photo.src, alt: '' }) : svg('person'));
+    top.append(back, el('b', { textContent: 'Integral University' }), me);
+    document.body.prepend(top);
+    addEventListener('scroll', () => top.classList.toggle('scrolled', scrollY > 4), { passive: true });
+
+    const shade = el('div', { className: 'iux-shade' }), sheet = el('div', { className: 'iux-sheet' });
+    const dock = el('div', { className: 'iux-dock' });
+    const close = () => {
+      sheet.classList.remove('open'); shade.classList.remove('open');
+      dock.querySelectorAll('[aria-pressed]').forEach(b => b.setAttribute('aria-pressed', 'false'));
+    };
+    sheetClose = close;
+    shade.onclick = close;
+    const open = (name, fill, btn) => {
+      const same = sheet.classList.contains('open') && sheet.dataset.name === name;
+      close(); if (same) return;
+      sheet.dataset.name = name; sheet.textContent = '';
+      const x = el('button', { type: 'button', className: 'iux-iconbtn' }, svg('close'));
+      x.setAttribute('aria-label', 'Close'); x.onclick = close;
+      const body = el('div', { className: 'iux-sheet-body' });
+      sheet.append(el('div', { className: 'iux-grip' }), el('div', { className: 'iux-sheet-head' }, el('h3', { textContent: name }), x), body);
+      fill(body);
+      sheet.classList.add('open'); shade.classList.add('open');
+      btn?.setAttribute('aria-pressed', 'true');
+    };
+    const action = (ic, text, fn) => {
+      const b = el('button', { type: 'button', className: 'iux-li' }, el('i', {}, svg(ic)), el('span', { textContent: text }));
+      b.onclick = fn; return b;
+    };
+    const more = body => {
+      const g = el('div', { className: 'iux-grid' });
+      links.forEach((label, href) => g.append(tile([href, label])));
+      const acts = el('div', { className: 'iux-list' },
+        action('person', 'About IUL Mobile', () => open('About', aboutBody)),
+        action('refresh', 'Reload page', () => { try { sessionStorage.removeItem('iux-index'); } catch {} location.reload(); }),
+        action('tune', 'Pinch to zoom: ' + (zoom ? 'on' : 'off'), () => {
+          if (window.__iulapp) { location.href = 'iulapp://zoom'; return; }
+          try { localStorage.setItem('iux-zoom', zoom ? '0' : '1'); } catch {}
+          location.reload();
+        }),
+        action('palette', 'Use the original site design', flip));
+      body.append(g, acts);
+      extUpdate().then(u => { if (u) { const b = el('a', { className: 'iux-li iux-upd', href: u.url }, el('i', {}, svg('upload')), el('span', {}, el('b', { textContent: 'Extension ' + u.tag + ' is ready' }), el('small', { textContent: 'Download, unzip over the old folder, then reload it in chrome://extensions' }))); acts.prepend(b); } });
+    };
+
+    const aboutBody = body => {
+      const logo = el('div', { className: 'iux-about-logo' });
+      logo.innerHTML = '<svg viewBox="0 0 80 80" aria-hidden="true"><path d="' + cookie(40, 40, 36, 8, .09) + '" style="fill:var(--ter)"/><path d="M26 44 L40 24 L54 44 Z" style="fill:var(--on-ter)"/></svg>';
+      const hero = el('div', { className: 'iux-about-hero' }, logo, el('div', {}, el('b', { textContent: 'IUL Mobile' }), el('small', { textContent: versionLine() })));
+      const dev = el('div', { className: 'iux-dev' }, el('span', { className: 'iux-av', textContent: 'A' }),
+        el('div', {}, el('small', { textContent: 'Made with care by' }), el('b', { textContent: 'Anas Rizwan' }),
+          extLink('iux-tag-link', 'https://github.com/AnasRiz911', svg('link'), '@AnasRiz911')));
+      dev.firstChild.style.setProperty('--h', 152);
+      const rows = el('div', { className: 'iux-list' });
+      const link = (ic, t, sub, u) => { const a = extLink('', u); a.append(el('i', {}, svg(ic)), el('span', {}, el('b', { textContent: t }), el('small', { textContent: sub }))); a.className = 'iux-li'; return a; };
+      rows.append(
+        link('person', 'GitHub profile', 'github.com/AnasRiz911', 'https://github.com/AnasRiz911'),
+        link('work', 'Source code', 'Open source on GitHub \u2014 star it, fork it, improve it', 'https://github.com/' + REPO),
+        link('mail', 'Report a problem', 'Open an issue with your phone model and a screenshot', 'https://github.com/' + REPO + '/issues/new'),
+        link('doc', 'Free and open source', 'MIT licence \u2014 free to use, change and share', 'https://github.com/' + REPO + '/blob/main/LICENSE'),
+        link('school', 'Integral University', 'iul.ac.in \u2014 the university\u2019s own website', 'https://www.iul.ac.in'));
+      const upd = el('button', { type: 'button', className: 'iux-li' }, el('i', {}, svg('refresh')), el('span', {}, el('b', { textContent: 'Check for updates' }), el('small', { textContent: window.__iulapp ? 'New builds are published on GitHub' : 'Looks for a newer extension release' })));
+      upd.onclick = async () => {
+        if (window.__iulapp) { location.href = 'iulapp://update'; return; }
+        const u = await extUpdate(true);
+        toast(u ? 'Extension ' + u.tag + ' is available' : 'You have the latest extension');
+        if (u) window.open(u.url, '_blank');
+      };
+      rows.append(upd);
+      if (window.__iulapp) {
+        const cc = el('button', { type: 'button', className: 'iux-li' }, el('i', {}, svg('refresh')), el('span', {}, el('b', { textContent: 'Clear saved site data' }), el('small', { textContent: 'Frees space; pages are saved again as you browse' })));
+        cc.onclick = () => { location.href = 'iulapp://clearcache'; };
+        rows.append(cc);
+      }
+      const legal = el('p', { className: 'iux-legal-note' });
+      legal.append('IUL Mobile is a fan-made, open-source project. \u201cOfficial\u201d here means the official release of this project \u2014 it is not a product of Integral University and is not affiliated with, endorsed by or sponsored by it. Integral University and its logo belong to their owners. Legal enquiries: ');
+      legal.append(extLink('', 'mailto:anasrizz@proton.me', 'anasrizz@proton.me'));
+      legal.append(' (Mon\u2013Fri, 10:00\u201318:00 IST, business days).');
+      body.append(hero, dev, rows, legal);
+    };
+    const quickList = body => { const box = el('div', {}); body.append(box); assignments(box); };
+
+    const bar = el('nav', { className: 'iux-bar' });
+    [['home', 'Home', '/student-ad/dashboard.php'], ['school', 'Courses', '/lms-ad-1970/dashboard.php'],
+     ['assignment', 'Assignments', quickList], ['campaign', 'Notices', '/student-ad/all-notification.php'], ['menu', 'More', more]]
+      .forEach(([ic, t, go]) => {
+        const link = typeof go === 'string';
+        const x = el(link ? 'a' : 'button', link ? { href: go } : { type: 'button' });
+        if (link && path === go) x.setAttribute('aria-current', 'page');
+        if (!link) { x.setAttribute('aria-pressed', 'false'); x.onclick = () => open(t, go, x); }
+        x.append(el('span', { className: 'iux-ind' }, svg(ic)), el('span', { className: 'iux-lab', textContent: t }));
+        bar.append(x);
+      });
+    const find = el('button', { type: 'button', className: 'iux-find' }, svg('search'), el('span', { textContent: 'Search anything' }));
+    find.onclick = () => openSearch(links);
+    dock.append(find, bar);
+    document.body.append(shade, sheet, dock);
+    const sizeDock = () => root.style.setProperty('--dock-h', dock.offsetHeight + 'px');
+    sizeDock();
+    try { new ResizeObserver(sizeDock).observe(dock); } catch { addEventListener('resize', sizeDock); }
+
+    /* dashboard: a short home screen, with the whole original page one tap away */
+    const content = document.querySelector('.content-wrapper');
+    if (path === '/student-ad/dashboard.php' && content) {
+      const home = el('div', { className: 'iux-home' });
+      const hour = new Date().getHours();
+      home.append(el('p', { className: 'iux-greet', textContent: hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening' }));
+      const hero = el('section', { className: 'iux-hero' });
+      const num = el('b', { className: 'iux-hero-num', textContent: '–' }), cap = el('span', { className: 'iux-hero-cap', textContent: 'Checking your assignments' });
+      const meter = el('div', { className: 'iux-meter' }, el('i', {}));
+      hero.innerHTML = '<svg class="iux-hero-art" viewBox="0 0 120 120" aria-hidden="true"><path d="' + cookie(60, 60, 52, 9, .08) + '"/></svg>';
+      hero.append(el('div', { className: 'iux-hero-row' }, num, cap), meter);
+      home.append(hero);
+      const card = title => { const c = el('section', {}); c.append(el('h3', { textContent: title })); home.append(c); return c; };
+      const work = el('div', {});
+      card('Assignments').append(work);
+      assignments(work, (left, all) => {
+        num.textContent = left; cap.textContent = left ? (left === 1 ? 'assignment waiting to be uploaded' : 'assignments waiting to be uploaded') : 'All assignments uploaded';
+        hero.classList.toggle('done', !left);
+        meter.firstChild.style.width = Math.round((all - left) / all * 100) + '%';
+      });
+      const g = el('div', { className: 'iux-grid' });
+      const want = [/my learning/i, /syllabus/i, /my assign/i, /exam attend/i, /academic cal/i, /fee receipt/i, /i ?card/i, /circular/i, /problem solving/i];
+      want.forEach(re => { const hit = [...links].find(([, l]) => re.test(l)); if (hit) g.append(tile(hit)); });
+      card('Shortcuts').append(g);
+      const files = [...content.querySelectorAll('a[href*=".pdf"]')].slice(0, 5);
+      if (files.length) {
+        const c = card('Latest attachments');
+        files.forEach(a => c.append(el('a', { className: 'iux-row', href: a.href,
+          textContent: decodeURIComponent(a.href.split('/').pop()).replace(/\.pdf$/i, '') })));
+      }
+      const rest = el('button', { type: 'button', className: 'iux-pdf iux-fulltoggle' }, svg('dash'), el('span', { textContent: 'Show full dashboard' }), svg('expand', 'iux-chev'));
+      rest.onclick = () => {
+        const on = content.classList.toggle('iux-full');
+        rest.classList.toggle('on', on);
+        rest.querySelector('span').textContent = on ? 'Hide full dashboard' : 'Show full dashboard';
+        if (on) setTimeout(() => content.querySelector('.iux-orig:not([hidden])')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+      };
+      home.append(rest);
+      [...content.children].forEach(c => { if (!c.classList.contains('modal')) c.classList.add('iux-orig'); });
+      content.classList.add('iux-replaced');
+      content.prepend(home);
+    }
+
+    const title = links.get(location.origin + path) ||
+      path.split('/').pop().replace('.php', '').replace(/[-_]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+    if (content && title && !/dashboard\.php|all-notification/.test(path)) {
+      const head = el('div', { className: 'iux-head' });
+      head.append(el('i', {}, svg(icon(title))), el('b', { textContent: title }));
+      content.prepend(head);
+    }
+    document.querySelectorAll('a[href*="upload-assignment"]').forEach(a => a.classList.add(/view|update/i.test(a.textContent) ? 'iux-done' : 'iux-todo'));
+    let wanted = '';
+    try { wanted = sessionStorage.getItem('iux-find') || ''; sessionStorage.removeItem('iux-find'); } catch {}
+    if (wanted) setTimeout(() => {
+      const hit = [...document.querySelectorAll('.content-wrapper tr, .content-wrapper li, .content-wrapper h4, .content-wrapper h5, .content-wrapper p')]
+        .find(n => n.textContent.replace(/\s+/g, ' ').includes(wanted));
+      if (hit) { hit.classList.add('iux-mark'); hit.scrollIntoView({ block: 'center' }); }
+    }, 400);
+    if (/logout/.test(path)) try { sessionStorage.removeItem('iux-index'); } catch {}
+
+    const typing = e => root.classList.toggle('iux-typing', e.type === 'focusin' && e.target.matches('textarea, [contenteditable="true"], input:not([type=checkbox]):not([type=radio]):not([type=file])'));
+    document.addEventListener('focusin', typing);
+    document.addEventListener('focusout', typing);
+  }
+
+  /* ---------- forum thread as a conversation ---------- */
+  const AUTH = /^(author|replied by|reply by|commented by|posted by)\s*[:\-]\s*(\S.*)$/i;
+  const STRIP = 'script,style,form,.note-editor,.tox,.ck-editor,.fr-box,button,.btn,textarea,input,select,noscript,iframe,.modal,svg,.iux-hide';
+  const DATE = /\b\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4}\b|\b\d{1,2}\s+[A-Za-z]{3,9}\.?,?\s+\d{2,4}\b|\b\d{1,2}:\d{2}\s?(am|pm)?\b|\b[A-Za-z]{3,9}\s+\d{1,2},?\s+\d{4}\b/i;
+
+  function sani(src, base) {
+    const abs = u => { try { const x = new URL(u, base); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch { return ''; } };
+    const out = document.createElement('div');
+    const walk = (n, into) => n.childNodes.forEach(c => {
+      if (c.nodeType === 3) { into.append(c.textContent); return; }
+      if (c.nodeType !== 1) return;
+      const t = c.tagName;
+      let o;
+      if (/^(B|STRONG|I|EM|U|CODE|PRE|UL|OL|LI|BLOCKQUOTE|P)$/.test(t)) o = document.createElement(t.toLowerCase());
+      else if (/^(DIV|SECTION|ARTICLE)$/.test(t)) o = document.createElement('div');
+      else if (/^H[1-6]$/.test(t)) { o = document.createElement('p'); const b = document.createElement('b'); o.append(b); into.append(o); walk(c, b); return; }
+      else if (t === 'BR') { into.append(document.createElement('br')); return; }
+      else if (t === 'A') { const h = abs(c.getAttribute('href') || ''); if (h) { o = document.createElement('a'); o.href = h; o.rel = 'noopener'; } }
+      else if (t === 'IMG') { const s = abs(c.getAttribute('src') || ''); if (s) { const i = document.createElement('img'); i.src = s; i.alt = ''; i.loading = 'lazy'; into.append(i); } return; }
+      if (!o) { walk(c, into); return; }
+      into.append(o); walk(c, o);
+    });
+    walk(src, out);
+    out.querySelectorAll('p, div, li').forEach(p => { if (!clean(p.textContent) && !p.querySelector('img')) p.remove(); });
+    return out.innerHTML;
+  }
+
+  function extract(doc, scope) {
+    const found = [];
+    scope.querySelectorAll('h1,h2,h3,h4,h5,h6,span,p,small,div,b,strong,label').forEach(n => {
+      if (n.closest('.note-editor,.modal,.iux-chat,.iux-sheet,.iux-search-page,.iux-home')) return;
+      const m = clean([...n.childNodes].filter(c => c.nodeType === 3).map(c => c.textContent).join(' ')).match(AUTH);
+      if (m) found.push({ node: n, name: m[2].trim() });
+    });
+    const cardSel = '.card, .list-group-item, li, tr, article, .comment, .reply, .media';
+    const rootOf = a => {
+      let n = a.node, best = null, hops = 0;
+      while (n.parentElement && n.parentElement !== scope && hops < 8) {
+        const p = n.parentElement;
+        if (found.some(o => o !== a && p.contains(o.node))) break;
+        n = p; hops++;
+        if (!best && n.matches(cardSel)) best = n;
+      }
+      return best || n;
+    };
+    return found.map((a, idx) => {
+      const rt = rootOf(a);
+      a.node.setAttribute('data-iux-a', '1');
+      const c = rt.cloneNode(true);
+      a.node.removeAttribute('data-iux-a');
+      c.querySelector('[data-iux-a]')?.remove();
+      c.querySelectorAll(STRIP).forEach(x => x.remove());
+      c.querySelectorAll('a').forEach(x => { if (!clean(x.textContent) && !x.querySelector('img')) x.remove(); });
+      let title = '', when = '';
+      if (idx === 0) { const h = c.querySelector('h1,h2,h3,h4,h5,h6'); if (h) { title = clean(h.textContent); h.remove(); } }
+      c.querySelectorAll('time, small, .text-muted, [class*=date], [class*=time]').forEach(x => {
+        const t = clean(x.textContent);
+        if (!when && t.length < 40 && DATE.test(t)) { when = t; x.remove(); }
+      });
+      return { name: a.name, title, when, html: sani(c, doc.baseURI || location.href), text: clean(c.textContent), img: !!c.querySelector('img'), root: rt };
+    }).filter(m => m.text || m.img || m.title);
+  }
+
+  function chat() {
+    if (!root.classList.contains('iux-portal')) return;
+    const scope = document.querySelector('.content-wrapper') || document.body;
+    const edBox = document.querySelector('.note-editor, .tox-tinymce, .ck-editor, .fr-box');
+    if (!edBox) return;
+    const msgs = extract(document, scope);
+    if (!msgs.length) return;
+    const topic = msgs[0], replies = msgs.slice(1);
+    let classic = false;
+    try { classic = sessionStorage.getItem('iux-classic') === '1'; } catch {}
+
+    const hue = s => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
+    const initial = s => (s.replace(/[^A-Za-z0-9]/g, '')[0] || '?').toUpperCase();
+    let me = ''; try { me = (localStorage.getItem('iux-me') || '').toLowerCase(); } catch {}
+    try {
+      const s = JSON.parse(sessionStorage.getItem('iux-sent') || 'null');
+      if (s && Date.now() - s.at < 180000) {
+        const hit = [...replies].reverse().find(r => r.text.includes(s.t.slice(0, 40)));
+        if (hit) { me = hit.name.toLowerCase(); try { localStorage.setItem('iux-me', hit.name); } catch {} }
+      }
+      sessionStorage.removeItem('iux-sent');
+    } catch {}
+
+    /* talking to the site's real reply form */
+    const area = () => edBox.parentElement.querySelector('textarea') || document.querySelector('form textarea');
+    const setEditor = html => {
+      const ta = area(), $ = window.jQuery;
+      try { if ($ && ta && $.fn?.summernote) $(ta).summernote('code', html); } catch {}
+      try { if (window.tinymce?.get) { const ed = window.tinymce.get(ta?.id) || window.tinymce.activeEditor; ed?.setContent(html); ed?.save(); } } catch {}
+      if (ta) { ta.value = html; ta.dispatchEvent(new Event('input', { bubbles: true })); ta.dispatchEvent(new Event('change', { bubbles: true })); }
+    };
+    const submitter = () => {
+      const ta = area(), form = ta?.form || ta?.closest('form') || edBox.closest('form');
+      if (!form) return null;
+      const pick = form.querySelector('[type=submit]') || [...form.querySelectorAll('button, input[type=button], a.btn')]
+        .find(b => !b.closest('.note-editor, .tox, .ck-editor') && /submit|post|send|reply|save/i.test((b.value || '') + b.textContent));
+      return pick || { click: () => form.requestSubmit ? form.requestSubmit() : form.submit() };
+    };
+
+    /* the screen */
+    const chatEl = el('div', { className: 'iux-chat' });
+    const back = el('button', { type: 'button', className: 'iux-iconbtn' }, svg('back'));
+    back.setAttribute('aria-label', 'Back'); back.onclick = () => history.back();
+    const av = (name, cont) => {
+      const a = el('span', { className: 'iux-av' + (cont ? ' ghost' : ''), textContent: cont ? '' : initial(name) });
+      a.style.setProperty('--h', hue(name)); return a;
+    };
+    const head = el('div', { className: 'iux-chat-head' }, back, av(topic.name),
+      el('div', { className: 'iux-chat-title' }, el('b', { textContent: topic.title || 'Forum discussion' }),
+        el('small', { textContent: topic.name + ' · ' + replies.length + (replies.length === 1 ? ' reply' : ' replies') })));
+    const acts = el('div', { className: 'iux-chat-acts' });
+    const hint = x => (x.className + ' ' + x.id + ' ' + (x.getAttribute('onclick') || '') + ' ' + (x.title || '') + ' ' + (x.getAttribute('aria-label') || '')).toLowerCase();
+    [...topic.root.querySelectorAll('a, button')]
+      .filter(x => !x.closest('form, .note-editor') && !clean(x.textContent) && x.querySelector('svg, i, img, span')).slice(0, 3)
+      .forEach((orig, i) => {
+        const h = hint(orig);
+        const kind = /dislike|down/.test(h) ? 'down' : /book|save|mark|fav/.test(h) ? 'bookmark' : /like|up|heart/.test(h) ? 'up' : ['up', 'down', 'bookmark'][i];
+        const b = el('button', { type: 'button', className: 'iux-iconbtn small' }, svg(kind));
+        b.setAttribute('aria-label', { up: 'Like', down: 'Dislike', bookmark: 'Bookmark' }[kind]);
+        b.onclick = () => { orig.click(); b.classList.toggle('on'); };
+        acts.append(b);
+      });
+    const menuBtn = el('button', { type: 'button', className: 'iux-iconbtn small' }, svg('more'));
+    menuBtn.setAttribute('aria-label', 'More');
+    const menu = el('div', { className: 'iux-menu' });
+    const setClassic = on => { classic = on; root.classList.toggle('iux-classic', on); try { sessionStorage.setItem('iux-classic', on ? '1' : '0'); } catch {} menu.classList.remove('open'); };
+    menu.append(
+      el('button', { type: 'button', onclick: () => { menu.classList.remove('open'); poll(true); } }, svg('refresh'), 'Refresh'),
+      el('button', { type: 'button', onclick: () => setClassic(true) }, svg('palette'), 'Classic view'));
+    menuBtn.onclick = () => menu.classList.toggle('open');
+    head.append(acts, menuBtn, menu);
+
+    const scroller = el('div', { className: 'iux-chat-scroll' });
+    const card = el('section', { className: 'iux-topic' });
+    card.append(el('span', { className: 'iux-tag', textContent: /\?/.test(topic.title + topic.text) ? 'Question' : 'Topic' }),
+      el('h2', { textContent: topic.title || 'Discussion' }));
+    if (topic.html) { const t = el('div', { className: 'iux-text' }); t.innerHTML = topic.html; card.append(t); }
+    card.append(el('small', { textContent: 'Asked by ' + topic.name + (topic.when ? ' · ' + topic.when : '') }));
+    const thread = el('div', { className: 'iux-thread' });
+    scroller.append(card, thread);
+
+    /* composer */
+    let target = null;
+    const preview = el('div', { className: 'iux-replying' });
+    const input = el('textarea', { rows: 1, placeholder: 'Write a reply' });
+    input.setAttribute('aria-label', 'Write a reply');
+    const send = el('button', { type: 'button', className: 'iux-send', disabled: true }, svg('send'));
+    send.setAttribute('aria-label', 'Send reply');
+    const quick = el('div', { className: 'iux-quick' });
+    ['Thanks!', 'Same issue here', 'Any update?', "I'll check and tell you", 'Got it', 'Please share more details'].forEach(t => {
+      const b = el('button', { type: 'button', textContent: t });
+      b.onclick = () => { input.value = input.value ? input.value.replace(/\s*$/, ' ') + t : t; input.dispatchEvent(new Event('input')); input.focus(); };
+      quick.append(b);
+    });
+    const composer = el('div', { className: 'iux-composer' }, preview, quick, el('div', { className: 'iux-cmp-row' }, input, send));
+    const clearTarget = () => { target = null; preview.classList.remove('on'); preview.textContent = ''; };
+    const replyTo = m => {
+      target = { name: m.name, text: m.text.slice(0, 120) };
+      preview.textContent = '';
+      const x = el('button', { type: 'button', className: 'iux-iconbtn small' }, svg('close'));
+      x.setAttribute('aria-label', 'Cancel reply'); x.onclick = clearTarget;
+      preview.append(svg('reply'), el('span', {}, el('b', { textContent: target.name }), el('small', { textContent: target.text })), x);
+      preview.classList.add('on'); input.focus();
+    };
+    window.__iuxChatBack = () => {
+      if (menu.classList.contains('open')) { menu.classList.remove('open'); return true; }
+      if (target) { clearTarget(); return true; }
+      return false;
+    };
+
+    /* bubbles */
+    let last = '';
+    const bubble = (m, own, sending) => {
+      const cont = last === m.name;
+      last = m.name;
+      const row = el('div', { className: 'iux-msg ' + (own ? 'out' : 'in') + (cont ? ' cont' : '') + (sending ? ' sending' : '') });
+      row.style.setProperty('--h', hue(m.name));
+      const b = el('div', { className: 'iux-bubble' });
+      if (!own && !cont) b.append(el('span', { className: 'iux-who', textContent: m.name }));
+      const body = el('div', { className: 'iux-text' }); body.innerHTML = m.html; b.append(body);
+      const meta = el('div', { className: 'iux-meta' });
+      meta.append(el('span', { textContent: sending ? 'Sending…' : m.when || '' }));
+      if (!sending) { const rb = el('button', { type: 'button', className: 'iux-rb' }, svg('reply')); rb.setAttribute('aria-label', 'Reply to this message'); rb.onclick = () => replyTo(m); meta.append(rb); }
+      b.append(meta);
+      row.append(el('span', { className: 'iux-swipe' }, svg('reply')));
+      if (!own) row.append(av(m.name, cont));
+      row.append(b);
+      let sx = 0, sy = 0, dx = 0, drag = false;
+      row.addEventListener('touchstart', e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; dx = 0; drag = true; }, { passive: true });
+      row.addEventListener('touchmove', e => {
+        if (!drag) return;
+        const t = e.touches[0]; dx = t.clientX - sx;
+        if (Math.abs(t.clientY - sy) > 24 && Math.abs(t.clientY - sy) > Math.abs(dx)) { drag = false; b.style.transform = ''; return; }
+        if (dx > 0) { b.style.transform = 'translateX(' + Math.min(dx, 72) + 'px)'; row.classList.toggle('arm', dx > 56); }
+      }, { passive: true });
+      row.addEventListener('touchend', () => { if (drag && dx > 56 && !sending) replyTo(m); drag = false; b.style.transform = ''; row.classList.remove('arm'); });
+      return row;
+    };
+    const isMine = m => !!me && m.name.toLowerCase() === me;
+    const toEnd = smooth => scroller.scrollTo({ top: scroller.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+    const add = (m, n) => { const r = bubble(m, isMine(m)); r.style.setProperty('--i', Math.min(n, 8)); thread.append(r); };
+    replies.forEach((m, n) => add(m, n));
+    if (!replies.length) thread.append(el('p', { className: 'iux-empty-chat', textContent: 'No replies yet. Be the first to answer.' }));
+
+    /* sending */
+    const compose = text => {
+      const body = text.trim().split(/\n{2,}/).map(p => '<p>' + esc(p).replace(/\n/g, '<br>') + '</p>').join('');
+      return (target ? '<blockquote><b>' + esc(target.name) + '</b><br>' + esc(target.text) + '</blockquote>' : '') + body;
+    };
+    const fit = () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 132) + 'px'; send.disabled = !input.value.trim(); composer.classList.toggle('typed', !!input.value.trim()); };
+    input.addEventListener('input', fit);
+    input.addEventListener('focus', () => setTimeout(() => toEnd(true), 320));
+    send.onclick = () => {
+      const text = input.value.trim();
+      if (!text) return;
+      const go = submitter();
+      if (!go) { toast('Could not find the reply form. Try Classic view.'); return; }
+      const html = compose(text);
+      setEditor(html);
+      try { sessionStorage.setItem('iux-sent', JSON.stringify({ t: text, at: Date.now() })); } catch {}
+      thread.querySelector('.iux-empty-chat')?.remove();
+      const mine = { name: me ? (replies.find(r => r.name.toLowerCase() === me)?.name || 'You') : 'You', html, text, when: '' };
+      const row = bubble(mine, true, true); thread.append(row); toEnd(true);
+      send.classList.add('sent'); setTimeout(() => send.classList.remove('sent'), 500);
+      input.value = ''; clearTarget(); fit();
+      go.click();
+    };
+
+    /* new replies appear on their own */
+    let polling = false;
+    async function poll(manual) {
+      if (polling || (document.hidden && !manual) || classic) return;
+      polling = true;
+      try {
+        const res = await fetch(location.href, { credentials: 'same-origin', cache: 'no-store' });
+        const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+        const list = extract(doc, doc.querySelector('.content-wrapper') || doc.body).slice(1);
+        if (list.length > replies.length) {
+          const near = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 160;
+          thread.querySelectorAll('.sending, .iux-empty-chat').forEach(n => n.remove());
+          list.slice(replies.length).forEach((m, n) => { replies.push(m); add(m, n); });
+          head.querySelector('small').textContent = topic.name + ' · ' + replies.length + (replies.length === 1 ? ' reply' : ' replies');
+          if (near) toEnd(true); else toast('New reply');
+        } else if (manual) toast('You are up to date');
+      } catch { if (manual) toast('Could not refresh'); }
+      polling = false;
+    }
+    setInterval(poll, 20000);
+
+    const ret = el('button', { type: 'button', className: 'iux-chat-return' }, svg('chat'), 'Chat view');
+    ret.onclick = () => setClassic(false);
+    chatEl.append(head, scroller, composer);
+    document.body.append(chatEl, ret);
+    root.classList.add('iux-chatpage');
+    root.classList.toggle('iux-classic', classic);
+    fit();
+    requestAnimationFrame(() => toEnd(false));
+    setTimeout(() => toEnd(false), 350);
+  }
+  try { chat(); } catch (e) { document.querySelector('.iux-chat')?.remove(); root.classList.remove('iux-chatpage'); }
+
+  /* ---------- notices ---------- */
+  if (path.endsWith('all-notification.php')) {
+    main?.classList.add('iux-notices');
+    main?.querySelectorAll('tbody tr').forEach(row => {
+      const link = row.querySelector('a[href]'), when = row.querySelector('p');
+      if (!link) return;
+      const [kind, ...rest] = [...link.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent.trim()).filter(Boolean);
+      if (!rest.length) return;
+      const card = el('a', { className: 'iux-note', href: link.getAttribute('href') });
+      const text = el('span', {});
+      const by = kind.replace(/^New (Forum Discussion|Blog) added by\s*/i, '');
+      text.append(el('b', { textContent: rest.join(' ') }), el('small', { textContent: by + (when ? ' · ' + when.textContent.trim() : '') }));
+      card.append(el('i', {}, svg(/blog/i.test(kind) ? 'edit' : 'forum')), text);
+      const cell = el('td', {}); cell.append(card); row.replaceChildren(cell);
+    });
+    const field = el('label', { className: 'iux-searchbox' }, svg('search'));
+    const search = el('input', { type: 'search', placeholder: 'Search notices' });
+    search.setAttribute('aria-label', 'Search notices');
+    field.append(search);
+    main?.prepend(field);
+    search.oninput = () => main.querySelectorAll('tbody tr, li.list-group-item').forEach(r =>
+      r.classList.toggle('iux-hide', !r.textContent.toLowerCase().includes(search.value.toLowerCase())));
+  }
+
+  /* simple data tables become one card per row */
+  function stackTables() {
+    document.querySelectorAll('.iux-portal .content-wrapper table').forEach(t => {
+      if (t.closest('.iux-notices') || t.querySelector('[colspan], [rowspan], table')) return;
+      const names = [...(t.querySelector('tr')?.querySelectorAll('th') || [])].map(h => h.textContent.trim());
+      if (names.length < 2 || names.length > 10) return;
+      t.classList.add('iux-stack');
+      t.querySelectorAll('tr').forEach(r => {
+        const cells = r.querySelectorAll(':scope > td');
+        if (!cells.length) r.classList.add('iux-th');
+        cells.forEach((c, i) => c.dataset.label = names[i] || '');
+      });
+    });
+  }
+
+  wrapTables();
+  stackTables();
+  document.querySelectorAll('.iux-home section, .iux-note, .mycard, .iux-post, .iux-tile').forEach((n, i) => n.style.setProperty('--i', Math.min(i, 10)));
+  new MutationObserver(() => { wrapTables(); stackTables(); findDrawer(); }).observe(document.body, { childList: true, subtree: true });
+
+  // Signals that the page is fully styled and can be shown.
+  setTimeout(() => { root.classList.add('iux-ready'); window.__iuxReady = 1; }, 60);
+})();
