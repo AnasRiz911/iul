@@ -90,6 +90,7 @@
     dash: 'M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z',
     chev: 'M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z',
     play: 'M8 5v14l11-7z',
+    fullscreen: 'M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z',
     globe: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z',
     bookmarkb: 'M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2zm0 15l-5-2.18L7 18V5h10v13z',
     download: 'M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z',
@@ -251,7 +252,7 @@
     if (i.complete && i.getAttribute('src') && !i.naturalWidth) hideBroken(i);
     else i.addEventListener('error', () => hideBroken(i), { once: true });
   });
-  document.querySelectorAll('iframe[src*=".pdf"], embed[src*=".pdf"]').forEach(f =>
+  if (!portal) document.querySelectorAll('iframe[src*=".pdf"], embed[src*=".pdf"]').forEach(f =>
     f.replaceWith(el('a', { className: 'iux-pdf', href: f.getAttribute('src') }, svg('doc'), 'Open PDF')));
   document.querySelectorAll('video').forEach(v => v.preload = 'metadata');
 
@@ -1271,6 +1272,64 @@
     setTimeout(() => toEnd(false), 350);
   }
   try { chat(); } catch (e) { document.querySelector('.iux-chat')?.remove(); root.classList.remove('iux-chatpage'); }
+
+  /* ---------- course PDFs: a full-screen reader and a download button, even where the page hides them ---------- */
+  function pdfTools() {
+    const unit = /\/unit\.php$/.test(path) || /[?&]type=pdf/i.test(location.search);
+    const found = new Map();
+    const nameOf = u => { try { return decodeURIComponent(u.split('?')[0].split('/').pop() || 'Document').replace(/\.pdf$/i, '').replace(/[_+]+/g, ' '); } catch { return 'Document'; } };
+    const take = (raw, kind) => {
+      if (!raw || /^(about:|javascript:|data:|blob:)/i.test(raw)) return;
+      try {
+        let u = new URL(raw, location.href);
+        for (const k of ['file', 'url', 'src', 'doc', 'pdf', 'document']) {
+          const v = u.searchParams.get(k);
+          if (v && /pdf|\//i.test(v)) { try { u = new URL(v, location.href); } catch {} break; }
+        }
+        u.hash = '';
+        const h = u.href;
+        if (!/^https?:/.test(h) || /youtube|youtu\.be|vimeo|\.(mp4|webm|png|jpe?g|gif|svg|css|js|ico)(\?|$)/i.test(h)) return;
+        if (/\.pdf(\?|$)/i.test(h) || (unit && kind === 'frame')) found.set(h, nameOf(h));
+      } catch {}
+    };
+    const frames = [...document.querySelectorAll('iframe, embed, object')].filter(n => !n.closest('.iux-vdialog, .modal'));
+    frames.forEach(n => take(n.getAttribute('src') || n.getAttribute('data'), 'frame'));
+    document.querySelectorAll('a[href]').forEach(a => { if (/\.pdf(\?|$)/i.test(a.getAttribute('href') || '')) take(a.getAttribute('href'), 'link'); });
+    if (unit) (document.documentElement.innerHTML.match(/(?:https?:)?\/\/[^"'\s)<>\\]+\.pdf(?:\?[^"'\s)<>\\]*)?|["'][\w\-.\/%]+\.pdf(?:\?[^"']*)?["']/gi) || []).forEach(m => take(m.replace(/^["']|["']$/g, ''), 'text'));
+    const hasFrame = frames.some(n => /pdf|view|doc|file/i.test(n.getAttribute('src') || n.getAttribute('data') || ''));
+    if (!found.size || !(unit || hasFrame)) return;
+    const key = [...found.keys()].join('|'), old = document.querySelector('.iux-pdfcard');
+    if (old && old.dataset.key === key) return;
+    old?.remove();
+    const openPdf = (u, n) => { if (window.__iulapp) location.href = 'iulapp://pdf?u=' + encodeURIComponent(u) + '&n=' + encodeURIComponent(n + '.pdf'); else window.open(u, '_blank'); };
+    const savePdf = (u, n) => {
+      if (window.__iulapp) { location.href = 'iulapp://download?u=' + encodeURIComponent(u) + '&n=' + encodeURIComponent(n + '.pdf'); return; }
+      const a = el('a', { href: u, download: n + '.pdf', target: '_blank', rel: 'noopener' }); document.body.append(a); a.click(); a.remove();
+    };
+    const card = el('section', { className: 'iux-pdfcard' });
+    card.dataset.key = key;
+    card.append(el('div', { className: 'iux-pdfhead' }, el('i', {}, svg('doc')), el('span', {}, el('b', { textContent: found.size > 1 ? 'Course PDFs' : 'Course PDF' }), el('small', { textContent: 'Read it full screen or keep a copy' }))));
+    [...found].slice(0, 5).forEach(([u, n]) => {
+      const row = el('div', { className: 'iux-pdfrow' }, found.size > 1 ? el('b', { textContent: tc(n) }) : null,
+        el('div', { className: 'iux-actions' }, btn('fill', 'fullscreen', 'Full screen', null), btn('tonal', 'download', 'Download', null)));
+      const [fs, dl] = row.querySelectorAll('button');
+      fs.onclick = () => openPdf(u, n); dl.onclick = () => savePdf(u, n);
+      card.append(row);
+    });
+    const f0 = frames.find(n => /pdf|view|doc|file/i.test(n.getAttribute('src') || n.getAttribute('data') || ''));
+    if (f0 && f0.requestFullscreen) {
+      const alt = btn('tonal wide', 'openin', 'Full screen in the page viewer', null);
+      alt.onclick = () => { f0.setAttribute('allowfullscreen', ''); f0.requestFullscreen().catch(() => toast('This page does not allow that. Use Full screen above.')); };
+      card.append(alt);
+    }
+    (document.querySelector('.content-body') || document.querySelector('.content-wrapper') || document.body).prepend(card);
+  }
+  const btn = (cls, ic, text, href) => {
+    const a = el(href ? 'a' : 'button', href ? { href, className: 'iux-btn2 ' + cls } : { type: 'button', className: 'iux-btn2 ' + cls });
+    a.append(svg(ic), el('span', { textContent: text })); return a;
+  };
+  const tc = t => (t || '').toLowerCase().replace(/(^|[\s(\-\/])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+  if (portal) { try { pdfTools(); } catch {} setTimeout(() => { try { pdfTools(); } catch {} }, 1500); }
 
   /* ---------- compose pages (add blog, new discussion) ---------- */
   if (portal && !document.querySelector('.iux-chat')) {

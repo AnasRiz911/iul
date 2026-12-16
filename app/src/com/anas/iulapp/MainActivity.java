@@ -359,6 +359,13 @@ public class MainActivity extends Activity {
         else if (what.equals("quick")) quickLogin();
         else if (what.equals("forget")) { prefs().edit().clear().apply(); toast("Saved login removed"); loginState(); }
         else if (what.equals("open")) { String t = u.getQueryParameter("u"); if (t != null) external(Uri.parse(t)); }
+        else if (what.equals("pdf") || what.equals("download")) {
+            String t = u.getQueryParameter("u"), n = u.getQueryParameter("n");
+            if (t == null || !t.startsWith("https://")) return;
+            if (n == null || n.length() == 0) n = URLUtil.guessFileName(t, null, "application/pdf");
+            if (what.equals("pdf")) read(t, web.getSettings().getUserAgentString(), n);
+            else save(this, t, web.getSettings().getUserAgentString(), n.toLowerCase().endsWith(".pdf") ? n : n + ".pdf");
+        }
         else if (what.equals("update")) checkUpdate(true);
         else if (what.equals("clearcache")) { cache.clear(); web.clearCache(false); toast("Saved site data cleared"); }
     }

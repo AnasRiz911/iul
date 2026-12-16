@@ -619,3 +619,14 @@ html.iux[data-iux-theme=dark] :is(.iux-searchbox,.iux-search-head,.iux-field) in
 html.iux[data-iux-theme=dark] .iux-cmp-row textarea{background-color:var(--sf-hh)!important}
 html.iux[data-iux-theme=dark] :is(.iux-searchbox,.iux-search-head,.iux-field) input:not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]){background-color:transparent!important}
 html.iux .iux-notices :is(div,section,tbody,tr,thead):not(.iux-note):not(.iux-note *){background:transparent!important;box-shadow:none!important}
+
+/* ---- course PDF: full screen + download ---- */
+.iux-pdfcard{position:sticky;top:76px;z-index:25;display:flex;flex-direction:column;gap:12px;margin:8px 12px 14px;padding:16px;border-radius:28px;background:var(--pri-c);color:var(--on-pri-c);box-shadow:var(--e2);animation:iux-in .55s var(--spring) both}
+.iux-pdfhead{display:flex;align-items:center;gap:14px}
+.iux-pdfhead i{display:grid;place-items:center;width:48px;height:48px;flex-shrink:0;border-radius:18px;background:var(--pri);color:var(--on-pri)}
+.iux-pdfhead b{display:block;font:600 17px var(--f);color:var(--on-pri-c)}.iux-pdfhead small{display:block;font:400 13px var(--f);color:var(--on-pri-c);opacity:.8}
+.iux-pdfrow{display:flex;flex-direction:column;gap:8px}.iux-pdfrow b{font:600 14px var(--f);color:var(--on-pri-c)}
+.iux-pdfcard .iux-actions .iux-btn2{flex:1;min-width:140px}
+html.iux .iux-pdfcard .iux-btn2.tonal{background:rgba(255,255,255,.55);color:var(--ink)!important}
+html.iux[data-iux-theme=dark] .iux-pdfcard .iux-btn2.tonal{background:rgba(255,255,255,.14);color:var(--on-pri-c)!important}
+@media(min-width:821px){.iux-pdfcard{top:88px;margin:8px 0 18px;max-width:760px}}

@@ -1,9 +1,9 @@
 package com.anas.iulapp;
 
 import android.app.*;
+import android.content.res.Configuration;
 import android.graphics.*;
 import android.graphics.pdf.PdfRenderer;
-import android.net.Uri;
 import android.os.*;
 import android.view.*;
 import android.webkit.CookieManager;
@@ -11,39 +11,62 @@ import android.widget.*;
 import java.io.*;
 import java.net.*;
 
+/** Full-screen PDF reader: Back, page counter, zoom, Download, and tap-to-hide controls. */
 public class PdfActivity extends Activity {
     File file; PdfRenderer pdf; ParcelFileDescriptor fd;
-    FrameLayout body; TextView title; ListView list;
-    float zoom = 1; volatile boolean closed;
+    FrameLayout body; TextView title, counter; ListView list; LinearLayout page, bar;
+    float zoom = 1; volatile boolean closed; boolean immersive;
+    String url, name, agent;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        final String url = getIntent().getStringExtra("url"), name = getIntent().getStringExtra("name"), agent = getIntent().getStringExtra("agent");
+        url = getIntent().getStringExtra("url"); name = getIntent().getStringExtra("name"); agent = getIntent().getStringExtra("agent");
+        if (name == null || name.length() == 0) name = "Document.pdf";
         getWindow().setStatusBarColor(Ui.surface(this));
-        LinearLayout page = new LinearLayout(this);
+        getWindow().setNavigationBarColor(Ui.surface(this));
+        page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
         page.setFitsSystemWindows(true);
         page.setBackgroundColor(Ui.surface(this));
-        LinearLayout bar = new LinearLayout(this);
+
+        bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        title = new TextView(this);
-        title.setText(name);
-        title.setTextColor(Ui.ink(this)); title.setTextSize(16); title.setTypeface(Typeface.DEFAULT_BOLD);
+        bar.setPadding(Ui.dp(this, 10), Ui.dp(this, 8), Ui.dp(this, 10), Ui.dp(this, 8));
+        ImageButton back = icon("ic_back");
+        back.setContentDescription("Back");
+        back.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { finish(); } });
+        bar.addView(back);
+        title = Ui.text(this, name.replaceAll("(?i)\\.pdf$", ""), 16, Ui.ink(this), true);
         title.setSingleLine();
         title.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
-        bar.addView(button("Back", new View.OnClickListener() { public void onClick(View v) { finish(); } }));
+        title.setPadding(Ui.dp(this, 14), 0, Ui.dp(this, 8), 0);
         bar.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
-        if (getSharedPreferences("ui", MODE_PRIVATE).getBoolean("zoom", false))
-            bar.addView(button("Zoom", new View.OnClickListener() {
-                public void onClick(View v) { zoom = zoom >= 2 ? 1 : zoom + 0.5f; if (pdf != null) show(); }
-            }));
-        bar.addView(button("Save", new View.OnClickListener() {
-            public void onClick(View v) { MainActivity.save(PdfActivity.this, url, agent, name); }
-        }));
+        TextView zoomBtn = Ui.pill(this, "1\u00D7", false);
+        zoomBtn.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                zoom = zoom >= 3 ? 1 : zoom + 0.5f;
+                ((TextView) v).setText((zoom == (int) zoom ? String.valueOf((int) zoom) : String.valueOf(zoom)) + "\u00D7");
+                if (pdf != null) show();
+            }
+        });
+        bar.addView(zoomBtn);
+        ImageButton dl = icon("ic_download");
+        dl.setContentDescription("Download");
+        dl.setColorFilter(Ui.onPrimary(this));
+        dl.setBackground(Ui.shape(Ui.primary(this), 22, this));
+        dl.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MainActivity.save(PdfActivity.this, url, agent, name.toLowerCase().endsWith(".pdf") ? name : name + ".pdf"); } });
+        LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44));
+        dp.leftMargin = Ui.dp(this, 6);
+        bar.addView(dl, dp);
         page.addView(bar);
+
         body = new FrameLayout(this);
         body.setBackgroundColor(Ui.dark(this) ? 0xFF1B211E : 0xFFDDE5E1);
         body.addView(new ProgressBar(this), new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+        counter = Ui.text(this, "", 13, Ui.onPrimary(this), true);
+        counter.setPadding(Ui.dp(this, 16), Ui.dp(this, 8), Ui.dp(this, 16), Ui.dp(this, 8));
+        counter.setBackground(Ui.shape(Ui.primary(this), 16, this));
+        counter.setVisibility(View.GONE);
         page.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(page);
 
@@ -61,11 +84,12 @@ public class PdfActivity extends Activity {
         }).start();
     }
 
-    Button button(String text, View.OnClickListener click) {
-        Button b = new Button(this, null, android.R.attr.borderlessButtonStyle);
-        b.setText(text);
-        b.setTextColor(Ui.primary(this)); b.setAllCaps(false); b.setTypeface(Typeface.DEFAULT_BOLD);
-        b.setOnClickListener(click);
+    ImageButton icon(String res) {
+        ImageButton b = new ImageButton(this);
+        b.setImageResource(getResources().getIdentifier(res, "drawable", getPackageName()));
+        b.setColorFilter(Ui.ink(this));
+        b.setBackground(Ui.shape(Ui.panel(this), 22, this));
+        b.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44)));
         return b;
     }
 
@@ -93,9 +117,18 @@ public class PdfActivity extends Activity {
         throw new IOException("Could not load");
     }
 
+    boolean looksLikePdf(File f) {
+        try (InputStream in = new FileInputStream(f)) {
+            byte[] h = new byte[1024];
+            int n = in.read(h);
+            return new String(h, 0, Math.max(0, n), "ISO-8859-1").contains("%PDF");
+        } catch (IOException e) { return false; }
+    }
+
     void open() {
         if (closed) return;
         try {
+            if (!looksLikePdf(file)) { fail(); return; }
             fd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY);
             pdf = new PdfRenderer(fd);
             show();
@@ -105,20 +138,32 @@ public class PdfActivity extends Activity {
     void fail() {
         if (closed) return;
         body.removeAllViews();
-        TextView t = new TextView(this);
-        t.setText("This PDF could not be opened.\nCheck your connection or sign in again.");
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        box.setPadding(Ui.dp(this, 32), 0, Ui.dp(this, 32), 0);
+        TextView t = Ui.text(this, "This file could not be shown as a PDF", 18, Ui.ink(this), true);
         t.setGravity(Gravity.CENTER);
-        t.setTextColor(0xFF17231F);
-        body.addView(t, new FrameLayout.LayoutParams(-1, -1));
+        TextView s = Ui.text(this, "Check your connection or sign in again. You can still download it and open it in another app.", 14, Ui.ink2(this), false);
+        s.setGravity(Gravity.CENTER);
+        s.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 20));
+        TextView b = Ui.pill(this, "Download", true);
+        b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { MainActivity.save(PdfActivity.this, url, agent, name.toLowerCase().endsWith(".pdf") ? name : name + ".pdf"); } });
+        box.addView(t); box.addView(s); box.addView(b);
+        body.addView(box, new FrameLayout.LayoutParams(-1, -1));
     }
 
     void show() {
         final int width = (int) (getResources().getDisplayMetrics().widthPixels * zoom);
         final int first = list == null ? 0 : list.getFirstVisiblePosition();
+        final int total = pdf.getPageCount();
         list = new ListView(this);
-        list.setDividerHeight(16);
+        list.setDividerHeight(Ui.dp(this, 10));
+        list.setDivider(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+        list.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 70));
+        list.setClipToPadding(false);
         list.setAdapter(new BaseAdapter() {
-            public int getCount() { return pdf.getPageCount(); }
+            public int getCount() { return total; }
             public Object getItem(int i) { return i; }
             public long getItemId(int i) { return i; }
             public View getView(int i, View old, ViewGroup parent) {
@@ -133,11 +178,38 @@ public class PdfActivity extends Activity {
                 return v;
             }
         });
+        list.setOnScrollListener(new AbsListView.OnScrollListener() {
+            public void onScrollStateChanged(AbsListView v, int s) { }
+            public void onScroll(AbsListView v, int firstVisible, int visible, int count) { counter.setText((firstVisible + 1) + " / " + total); }
+        });
+        // a tap on the page hides or shows the controls for true full-screen reading
+        list.setOnItemClickListener(new AdapterView.OnItemClickListener() { public void onItemClick(AdapterView<?> a, View v, int p, long id) { toggleImmersive(); } });
         HorizontalScrollView side = new HorizontalScrollView(this);
         side.addView(list, new FrameLayout.LayoutParams(width, -1));
         body.removeAllViews();
         body.addView(side);
+        FrameLayout.LayoutParams cp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        cp.bottomMargin = Ui.dp(this, 20);
+        body.addView(counter, cp);
+        counter.setText((first + 1) + " / " + total);
+        counter.setVisibility(View.VISIBLE);
         list.setSelection(first);
+    }
+
+    void toggleImmersive() {
+        immersive = !immersive;
+        bar.setVisibility(immersive ? View.GONE : View.VISIBLE);
+        int f = View.SYSTEM_UI_FLAG_LAYOUT_STABLE;
+        if (immersive) f |= View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
+        getWindow().getDecorView().setSystemUiVisibility(f);
+        page.setFitsSystemWindows(!immersive);
+        page.requestApplyInsets();
+    }
+
+    @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); if (pdf != null) show(); }
+
+    @Override public void onBackPressed() {
+        if (immersive) toggleImmersive(); else super.onBackPressed();
     }
 
     @Override protected void onDestroy() {
