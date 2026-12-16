@@ -22,6 +22,9 @@ html.iux[data-iux-theme=dark]{
   --who-l:72%;--who-s:60%;
   color-scheme:dark}
 
+/* text inside our own components always follows our colours, never the site's */
+html.iux :where([class*="iux-"]) :where(b,strong,small,span,p,em,i,a,h1,h2,h3,h4,h5,h6,li,label){color:inherit}
+html.iux :where([class*="iux-"]) :where(svg,svg path){fill:currentColor}
 html.iux body{font-family:var(--f)!important;background:var(--sf)!important;color:var(--ink);-webkit-tap-highlight-color:transparent}
 html.iux img,html.iux video,html.iux iframe{max-width:100%}
 html.iux .iux-scroll{overflow-x:auto;max-width:100%}
@@ -603,3 +606,16 @@ html.iux .iux-flat{background:transparent!important;padding:0!important;margin:0
 html.iux .iux-flat>.card-body,html.iux .iux-flat .card-content,html.iux .iux-flat .card-body{padding:0!important}
 html.iux .iux-flat .iux-cform{margin:0 12px 12px}
 @media(min-width:821px){html.iux .iux-flat .iux-cform{margin:0 0 12px;max-width:860px}}
+
+/* notices in dark mode */
+.iux-note b{color:var(--ink)!important}.iux-note small{color:var(--ink-2)!important}
+.iux-note i,.iux-doc i,.iux-tile i,.iux-li i,.iux-head i,.iux-unit-n{color:var(--on-pri-c)}
+.iux-note:nth-child(3n+2) i,.iux-tile:nth-child(3n+2) i,.iux-li i{color:var(--on-sec-c)}.iux-note:nth-child(3n) i,.iux-tile:nth-child(3n) i{color:var(--on-ter-c)}
+.iux-note i svg,.iux-note i svg path,.iux-doc i svg,.iux-tile i svg,.iux-li i svg{fill:currentColor!important;color:inherit!important}
+html.iux .iux-notices .card,html.iux .iux-notices .card-body,html.iux .iux-notices .table-responsive,html.iux .iux-notices table,html.iux .iux-notices td{background:transparent!important;padding:0!important;margin:0!important;border:0!important;box-shadow:none!important}
+html.iux .iux-notices td{padding:4px 0!important}.iux-notices .iux-note{margin:0 12px 2px}
+html.iux[data-iux-theme=dark] .iux-notices :is(.card,.card-body,.table,table,tr,td,.table-responsive){background-color:transparent!important}
+html.iux[data-iux-theme=dark] :is(.iux-searchbox,.iux-search-head,.iux-field) input{background-color:transparent!important}
+html.iux[data-iux-theme=dark] .iux-cmp-row textarea{background-color:var(--sf-hh)!important}
+html.iux[data-iux-theme=dark] :is(.iux-searchbox,.iux-search-head,.iux-field) input:not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]){background-color:transparent!important}
+html.iux .iux-notices :is(div,section,tbody,tr,thead):not(.iux-note):not(.iux-note *){background:transparent!important;box-shadow:none!important}
