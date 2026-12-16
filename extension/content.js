@@ -1274,6 +1274,11 @@
   try { chat(); } catch (e) { document.querySelector('.iux-chat')?.remove(); root.classList.remove('iux-chatpage'); }
 
   /* ---------- course PDFs: a full-screen reader and a download button, even where the page hides them ---------- */
+  // the app also reports PDF files the page requests, which catches viewers whose address is not written in the page
+  const extraPdf = new Map();
+  window.__iuxPdf = u => {
+    try { const x = new URL(u, location.href); x.hash = ''; if (!extraPdf.has(x.href)) { extraPdf.set(x.href, decodeURIComponent(x.pathname.split('/').pop() || 'Document').replace(/\.pdf$/i, '').replace(/[_+]+/g, ' ')); setTimeout(() => { try { pdfTools(); } catch {} }, 200); } } catch {}
+  };
   function pdfTools() {
     const unit = /\/unit\.php$/.test(path) || /[?&]type=pdf/i.test(location.search);
     const found = new Map();
@@ -1297,7 +1302,8 @@
     document.querySelectorAll('a[href]').forEach(a => { if (/\.pdf(\?|$)/i.test(a.getAttribute('href') || '')) take(a.getAttribute('href'), 'link'); });
     if (unit) (document.documentElement.innerHTML.match(/(?:https?:)?\/\/[^"'\s)<>\\]+\.pdf(?:\?[^"'\s)<>\\]*)?|["'][\w\-.\/%]+\.pdf(?:\?[^"']*)?["']/gi) || []).forEach(m => take(m.replace(/^["']|["']$/g, ''), 'text'));
     const hasFrame = frames.some(n => /pdf|view|doc|file/i.test(n.getAttribute('src') || n.getAttribute('data') || ''));
-    if (!found.size || !(unit || hasFrame)) return;
+    extraPdf.forEach((n, u) => found.set(u, n));
+    if (!found.size || !(unit || hasFrame || extraPdf.size)) return;
     const key = [...found.keys()].join('|'), old = document.querySelector('.iux-pdfcard');
     if (old && old.dataset.key === key) return;
     old?.remove();

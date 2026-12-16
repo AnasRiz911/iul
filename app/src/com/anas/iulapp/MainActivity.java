@@ -31,6 +31,7 @@ public class MainActivity extends Activity {
     SiteCache cache; String failedUrl; boolean cacheOnlyOnce;
     BroadcastReceiver smsReceiver, installReceiver; boolean waitingOtp; Runnable otpTimeout;
     JSONObject pendingUpdate;
+    volatile String curUrl = ""; final java.util.List<String> pdfSeen = new java.util.ArrayList<String>();
     LinearLayout col, bar; TextView barTitle, barUrl; String clipBase = ""; Runnable clipPoll; int otpTries;
 
     @Override protected void onCreate(Bundle state) {
@@ -128,6 +129,7 @@ public class MainActivity extends Activity {
                 return true;
             }
             @Override public void onPageStarted(WebView v, String url, android.graphics.Bitmap icon) {
+                curUrl = url; synchronized (pdfSeen) { pdfSeen.clear(); }
                 showBar(url);
                 if (onSite(url)) {
                     failedUrl = null; cover();
@@ -143,6 +145,7 @@ public class MainActivity extends Activity {
                 String accept = q.getRequestHeaders().get("Accept"), path = q.getUrl().getPath();
                 if (!q.isForMainFrame() && accept != null && accept.contains("text/html") && path != null && path.toLowerCase().endsWith(".pdf"))
                     return new WebResourceResponse("text/html", "utf-8", new ByteArrayInputStream(new byte[0]));
+                sniffPdf(q);
                 return cache.get(q);
             }
             @Override public void onReceivedError(WebView v, WebResourceRequest q, WebResourceError err) {
@@ -160,6 +163,8 @@ public class MainActivity extends Activity {
             @Override public void onPageFinished(WebView v, String url) {
                 CookieManager.getInstance().flush();
                 showBar(url);
+                web.postDelayed(new Runnable() { public void run() { sendPdfs(); } }, 1500);
+                web.postDelayed(new Runnable() { public void run() { sendPdfs(); } }, 4500);
                 if (!onSite(url)) { reveal(); return; }
                 inject(v);
             }
@@ -376,6 +381,29 @@ public class MainActivity extends Activity {
             || h.equals("iul.ac.in") || h.endsWith(".iul.ac.in") || h.equals("iulonline.in") || h.equals("www.iulonline.in")));
         if (!ok) return;
         try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { toast("No app can open this link"); }
+    }
+
+    /* ---------- course PDFs: notice the file the page loads, wherever it is hidden ---------- */
+    void sniffPdf(WebResourceRequest q) {
+        try {
+            if (q.isForMainFrame() || !"https".equals(q.getUrl().getScheme())) return;
+            String p = q.getUrl().getPath() == null ? "" : q.getUrl().getPath().toLowerCase();
+            String dest = q.getRequestHeaders().get("Sec-Fetch-Dest");
+            boolean unit = curUrl != null && curUrl.contains("/lms-ad") && curUrl.contains("unit.php");
+            boolean frame = dest != null && (dest.equals("iframe") || dest.equals("embed") || dest.equals("object"));
+            String h = q.getUrl().getHost() == null ? "" : q.getUrl().getHost();
+            if (h.contains("youtube") || h.contains("vimeo") || h.contains("google") || h.contains("facebook") || h.contains("doubleclick")) return;
+            if (!p.endsWith(".pdf") && !(unit && frame)) return;
+            String u = q.getUrl().toString();
+            synchronized (pdfSeen) { if (pdfSeen.contains(u)) return; pdfSeen.add(u); }
+            runOnUiThread(new Runnable() { public void run() { sendPdfs(); } });
+        } catch (Exception e) { }
+    }
+
+    void sendPdfs() {
+        java.util.List<String> copy;
+        synchronized (pdfSeen) { copy = new java.util.ArrayList<String>(pdfSeen); }
+        for (String u : copy) web.evaluateJavascript("window.__iuxPdf&&window.__iuxPdf(" + JSONObject.quote(u) + ")", null);
     }
 
     /* ---------- offline page ---------- */
