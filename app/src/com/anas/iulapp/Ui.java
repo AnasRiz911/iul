@@ -13,8 +13,14 @@ import android.widget.*;
 
 /** Material 3 colours and the rounded dialog used by the native parts of the app. */
 final class Ui {
-    static boolean dark(Context c) {
+    /** What the phone itself is set to. */
+    static boolean sys(Context c) {
         return (c.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+    }
+    /** The theme to show: the user's own Light or Dark choice, otherwise the phone's. */
+    static boolean dark(Context c) {
+        String t = c.getSharedPreferences("ui", 0).getString("theme", "auto");
+        return "dark".equals(t) || (!"light".equals(t) && sys(c));
     }
     static int surface(Context c) { return dark(c) ? 0xFF0F1512 : 0xFFF5FBF7; }
     static int panel(Context c) { return dark(c) ? 0xFF252B28 : 0xFFE3EAE5; }

@@ -31,7 +31,10 @@ Android app · Browser extension · Free and open source
 | **Home that gets to the point** | Pending-assignment count, shortcuts, latest attachments, and **Show full dashboard** when you need the original page. |
 | **Forum as a conversation** | Questions and replies read like a chat, with quick replies, swipe-to-reply quotes, live new-reply updates and a pinned question. |
 | **Fast dock and search** | A solid Material dock, one search that looks through pages, courses, notices and files. |
-| **Automatic OTP** | When the portal waits for a code, the app reads the SMS and fills it in (asks permission first, only listens while an OTP box is on screen). |
+| **Automatic OTP** | When the portal waits for a code the app fills it in: from the incoming SMS (if Android allows it), or just copy the code from your SMS and come back. It only listens while an OTP box is on screen. |
+| **My Learning, rebuilt** | Subjects, session videos you can play in the app, assignments, announcements and every unit of every subject as clean Material cards. The old side menu now lives in the dock. |
+| **Light, Dark or Auto** | A theme switch in the top bar, remembered between visits, plus a desktop layout with a navigation rail, wide search and a split-screen sign-in. |
+| **Any page, with a back bar** | Pages outside the portal get a browser-style bar with Back, the address and a menu (reload, copy, open in browser, share). |
 | **Works on bad networks** | Styles, scripts and fonts are cached on the phone for quick opens, and a friendly offline page retries by itself when you reconnect. |
 | **Updates itself** | New builds appear as soon as they are pushed to GitHub (see [Auto-update](#auto-update)). |
 

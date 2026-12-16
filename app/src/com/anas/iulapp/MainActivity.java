@@ -31,12 +31,17 @@ public class MainActivity extends Activity {
     SiteCache cache; String failedUrl; boolean cacheOnlyOnce;
     BroadcastReceiver smsReceiver, installReceiver; boolean waitingOtp; Runnable otpTimeout;
     JSONObject pendingUpdate;
+    LinearLayout col, bar; TextView barTitle, barUrl; String clipBase = ""; Runnable clipPoll; int otpTries;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         root = new FrameLayout(this);
         web = new WebView(this);
-        root.addView(web, new FrameLayout.LayoutParams(-1, -1));
+        col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        buildBar();
+        col.addView(web, new LinearLayout.LayoutParams(-1, 0, 1f));
+        root.addView(col, new FrameLayout.LayoutParams(-1, -1));
         veil = Splash.create(this, false);
         veil.setVisibility(View.GONE);
         root.addView(veil, new FrameLayout.LayoutParams(-1, -1));
@@ -123,7 +128,11 @@ public class MainActivity extends Activity {
                 return true;
             }
             @Override public void onPageStarted(WebView v, String url, android.graphics.Bitmap icon) {
-                if (onSite(url)) { failedUrl = null; cover(); } else reveal();
+                showBar(url);
+                if (onSite(url)) {
+                    failedUrl = null; cover();
+                    v.evaluateJavascript("document.documentElement.dataset.iuxTheme='" + (Ui.dark(MainActivity.this) ? "dark" : "light") + "'", null);
+                } else reveal();
                 int mode = cacheOnlyOnce ? WebSettings.LOAD_CACHE_ONLY : online() ? WebSettings.LOAD_DEFAULT : WebSettings.LOAD_CACHE_ELSE_NETWORK;
                 cacheOnlyOnce = false;
                 v.getSettings().setCacheMode(mode);
@@ -147,8 +156,10 @@ public class MainActivity extends Activity {
                 if (q.isForMainFrame() && r.getStatusCode() >= 502 && r.getStatusCode() <= 504)
                     showOffline(q.getUrl().toString(), "Server error " + r.getStatusCode(), true);
             }
+            @Override public void doUpdateVisitedHistory(WebView v, String url, boolean reload) { showBar(url); }
             @Override public void onPageFinished(WebView v, String url) {
                 CookieManager.getInstance().flush();
+                showBar(url);
                 if (!onSite(url)) { reveal(); return; }
                 inject(v);
             }
@@ -156,6 +167,7 @@ public class MainActivity extends Activity {
 
         web.setWebChromeClient(new WebChromeClient() {
             @Override public void onProgressChanged(WebView v, int progress) { if (progress >= 50) inject(v); }
+            @Override public void onReceivedTitle(WebView v, String t) { if (barTitle != null && t != null && !onSite(v.getUrl())) barTitle.setText(t); }
             @Override public android.graphics.Bitmap getDefaultVideoPoster() {
                 android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(320, 180, android.graphics.Bitmap.Config.RGB_565);
                 b.eraseColor(0xFF10201B);
@@ -222,6 +234,95 @@ public class MainActivity extends Activity {
         root.postDelayed(new Runnable() { public void run() { autoCheck(); } }, 6000);
     }
 
+
+    /* ---------- address bar for pages outside the portal (links, payments, help sites) ---------- */
+    ImageButton barIcon(String res) {
+        ImageButton b = new ImageButton(this);
+        b.setImageResource(getResources().getIdentifier(res, "drawable", getPackageName()));
+        b.setColorFilter(Ui.ink(this));
+        b.setBackground(Ui.shape(Ui.panel(this), 22, this));
+        int s = Ui.dp(this, 44);
+        b.setLayoutParams(new LinearLayout.LayoutParams(s, s));
+        return b;
+    }
+
+    void buildBar() {
+        bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(Ui.dp(this, 10), Ui.dp(this, 8), Ui.dp(this, 10), Ui.dp(this, 8));
+        bar.setBackgroundColor(Ui.surface(this));
+        bar.setVisibility(View.GONE);
+        ImageButton back = barIcon("ic_back");
+        back.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (web.canGoBack()) web.goBack(); else web.loadUrl(HOME); } });
+        LinearLayout mid = new LinearLayout(this);
+        mid.setOrientation(LinearLayout.VERTICAL);
+        mid.setPadding(Ui.dp(this, 16), Ui.dp(this, 6), Ui.dp(this, 16), Ui.dp(this, 6));
+        mid.setBackground(Ui.shape(Ui.dark(this) ? 0xFF303633 : 0xFFDDE4E0, 20, this));
+        barTitle = Ui.text(this, "", 14, Ui.ink(this), true);
+        barTitle.setSingleLine(); barTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        barUrl = Ui.text(this, "", 12, Ui.ink2(this), false);
+        barUrl.setSingleLine(); barUrl.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+        mid.addView(barTitle); mid.addView(barUrl);
+        mid.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { copyLink(); } });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
+        lp.leftMargin = Ui.dp(this, 10); lp.rightMargin = Ui.dp(this, 10);
+        final ImageButton more = barIcon("ic_more");
+        more.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                final String[] names = { "Reload", "Copy link", "Open in browser", "Share link", "Student portal" };
+                LinearLayout list = new LinearLayout(MainActivity.this);
+                list.setOrientation(LinearLayout.VERTICAL);
+                list.setPadding(0, Ui.dp(MainActivity.this, 8), 0, 0);
+                final Dialog[] d = new Dialog[1];
+                for (int n = 0; n < names.length; n++) {
+                    final int id = n;
+                    TextView row = Ui.text(MainActivity.this, names[n], 16, Ui.ink(MainActivity.this), false);
+                    row.setPadding(Ui.dp(MainActivity.this, 8), Ui.dp(MainActivity.this, 14), Ui.dp(MainActivity.this, 8), Ui.dp(MainActivity.this, 14));
+                    row.setOnClickListener(new View.OnClickListener() {
+                        public void onClick(View x) {
+                            d[0].dismiss();
+                            String u = web.getUrl();
+                            switch (id) {
+                                case 0: web.reload(); break;
+                                case 1: copyLink(); break;
+                                case 2: try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u))); } catch (Exception e) { toast("No browser found"); } break;
+                                case 3: startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, u), "Share link")); break;
+                                default: web.loadUrl(HOME);
+                            }
+                        }
+                    });
+                    list.addView(row);
+                }
+                d[0] = Ui.dialog(MainActivity.this, "This page", null, list, null, null, "Close", null);
+            }
+        });
+        bar.addView(back); bar.addView(mid, lp); bar.addView(more);
+        col.addView(bar, 0, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    void copyLink() {
+        try {
+            ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("link", web.getUrl()));
+            toast("Link copied");
+        } catch (Exception e) { }
+    }
+
+    void showBar(String url) {
+        boolean ext = url != null && url.startsWith("https://") && !onSite(url) && !url.startsWith(OFFLINE_BASE);
+        if (ext) {
+            Uri u = Uri.parse(url);
+            barUrl.setText("\uD83D\uDD12 " + u.getHost() + (u.getPath() == null || u.getPath().equals("/") ? "" : u.getPath()));
+            if (bar.getVisibility() != View.VISIBLE || barTitle.getText().length() == 0) barTitle.setText(u.getHost());
+        }
+        bar.setVisibility(ext ? View.VISIBLE : View.GONE);
+    }
+
+    void styleBar() {
+        bar.setBackgroundColor(Ui.surface(this));
+        barTitle.setTextColor(Ui.ink(this)); barUrl.setTextColor(Ui.ink2(this));
+    }
+
     /* ---------- theme ---------- */
     void applyTheme() {
         int s = Ui.surface(this);
@@ -233,7 +334,8 @@ public class MainActivity extends Activity {
             getWindow().setStatusBarColor(s);
             getWindow().setNavigationBarColor(s);
         }
-        web.evaluateJavascript("window.__iuxTheme&&window.__iuxTheme(" + Ui.dark(this) + ")", null);
+        web.evaluateJavascript("window.__iuxTheme&&window.__iuxTheme(" + Ui.sys(this) + ")", null);
+        styleBar();
         lightBars();
     }
     void lightBars() {
@@ -252,6 +354,7 @@ public class MainActivity extends Activity {
         if (!site) return;
         if (what.equals("otp")) { startOtp(); return; }
         if (!gesture) return;
+        if (what.equals("theme")) { String t = u.getQueryParameter("m"); if ("light".equals(t) || "dark".equals(t) || "auto".equals(t)) { ui().edit().putString("theme", t).apply(); applyTheme(); } return; }
         if (what.equals("zoom")) { ui().edit().putBoolean("zoom", !zoomOn()).apply(); applyZoom(); v.reload(); }
         else if (what.equals("quick")) quickLogin();
         else if (what.equals("forget")) { prefs().edit().clear().apply(); toast("Saved login removed"); loginState(); }
@@ -283,22 +386,22 @@ public class MainActivity extends Activity {
     }
     static String TextUtils_escape(String s) { return s == null ? "" : s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"); }
 
-    /* ---------- OTP reader ---------- */
+    /* ---------- OTP reader: SMS when Android allows it, the clipboard always ---------- */
     void startOtp() {
         if (waitingOtp) return;
-        if (checkSelfPermission(android.Manifest.permission.RECEIVE_SMS) != PackageManager.PERMISSION_GRANTED) {
-            if (ui().getBoolean("smsAsked", false) && !shouldShowRequestPermissionRationale(android.Manifest.permission.RECEIVE_SMS)) return;
-            ui().edit().putBoolean("smsAsked", true).apply();
-            Ui.dialog(this, "Fill OTP automatically?", "When the portal waits for a code, IUL Mobile can read the incoming SMS and type the OTP for you. It only looks while an OTP box is on screen, and never stores or sends your messages.",
-                null, "Allow", new Runnable() { public void run() { requestPermissions(new String[] { android.Manifest.permission.RECEIVE_SMS }, SMS); } }, "Not now", null);
-            return;
-        }
-        listenForOtp();
+        waitingOtp = true;
+        otpTimeout = new Runnable() { public void run() { stopOtp(); } };
+        web.postDelayed(otpTimeout, 4 * 60 * 1000);
+        startClipWatch();                                   // needs no permission at all
+        if (checkSelfPermission(android.Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED) { listenForOtp(); return; }
+        if (ui().getBoolean("smsAsked", false)) return;
+        ui().edit().putBoolean("smsAsked", true).apply();
+        Ui.dialog(this, "Fill OTP automatically?", "When the portal waits for a code, IUL Mobile can read the incoming SMS and type the OTP for you. It only looks while an OTP box is on screen, and never stores or sends your messages.\n\nYou can also just copy the code from your SMS \u2014 it will be filled in when you come back.",
+            null, "Allow", new Runnable() { public void run() { requestPermissions(new String[] { android.Manifest.permission.RECEIVE_SMS }, SMS); } }, "Not now", null);
     }
 
     void listenForOtp() {
-        if (waitingOtp) return;
-        waitingOtp = true;
+        if (smsReceiver != null) return;
         smsReceiver = new BroadcastReceiver() {
             @Override public void onReceive(Context c, Intent i) {
                 SmsMessage[] parts = Telephony.Sms.Intents.getMessagesFromIntent(i);
@@ -306,20 +409,57 @@ public class MainActivity extends Activity {
                 StringBuilder body = new StringBuilder();
                 for (SmsMessage m : parts) if (m != null && m.getMessageBody() != null) body.append(m.getMessageBody());
                 String code = otpFrom(body.toString());
-                if (code == null) return;
-                web.evaluateJavascript("(window.__iuxFillOtp&&window.__iuxFillOtp(" + JSONObject.quote(code) + "))", new ValueCallback<String>() {
-                    public void onReceiveValue(String ok) { if ("true".equals(ok)) stopOtp(); }
-                });
+                if (code != null) fillOtp(code, 0);
             }
         };
-        register(smsReceiver, new IntentFilter("android.provider.Telephony.SMS_RECEIVED"));
-        otpTimeout = new Runnable() { public void run() { stopOtp(); } };
-        web.postDelayed(otpTimeout, 4 * 60 * 1000);
+        register(smsReceiver, new IntentFilter("android.provider.Telephony.SMS_RECEIVED"), 2);
+    }
+
+    /** Types the code into the page; if the box has not appeared yet, keeps trying for 15 seconds. */
+    void fillOtp(final String code, final int tries) {
+        web.evaluateJavascript("(window.__iuxFillOtp&&window.__iuxFillOtp(" + JSONObject.quote(code) + "))", new ValueCallback<String>() {
+            public void onReceiveValue(String ok) {
+                if ("true".equals(ok)) stopOtp();
+                else if (tries < 15 && waitingOtp) web.postDelayed(new Runnable() { public void run() { fillOtp(code, tries + 1); } }, 1000);
+            }
+        });
+    }
+
+    String clipText() {
+        try {
+            ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (!cm.hasPrimaryClip()) return null;
+            ClipData d = cm.getPrimaryClip();
+            if (d == null || d.getItemCount() == 0) return null;
+            CharSequence c = d.getItemAt(0).coerceToText(this);
+            return c == null ? null : c.toString();
+        } catch (Exception e) { return null; }
+    }
+
+    // Android only lets the app in front read the clipboard, which is exactly when the OTP box is showing.
+    void startClipWatch() {
+        clipBase = clipText();
+        clipPoll = new Runnable() {
+            public void run() {
+                if (!waitingOtp) return;
+                if (hasWindowFocus()) {
+                    String t = clipText();
+                    if (t != null && !t.equals(clipBase)) {
+                        clipBase = t;
+                        String code = t.trim().matches("\\d{4,8}") ? t.trim() : otpFrom(t);
+                        if (code != null) fillOtp(code, 0);
+                    }
+                }
+                web.postDelayed(this, 700);
+            }
+        };
+        web.postDelayed(clipPoll, 700);
     }
 
     void stopOtp() {
         waitingOtp = false;
         if (otpTimeout != null) web.removeCallbacks(otpTimeout);
+        if (clipPoll != null) web.removeCallbacks(clipPoll);
         if (smsReceiver != null) { try { unregisterReceiver(smsReceiver); } catch (Exception e) { } smsReceiver = null; }
     }
 
@@ -332,14 +472,23 @@ public class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
         if (code == SMS) {
-            if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) listenForOtp();
-            else toast("OTP auto-fill is off. You can still type the code.");
+            if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) { if (waitingOtp) listenForOtp(); }
+            else if (!shouldShowRequestPermissionRationale(android.Manifest.permission.RECEIVE_SMS)) {
+                // Android 13+ blocks SMS access for apps installed from a file until "restricted settings" is allowed.
+                Ui.dialog(this, "Android is blocking SMS access", "Apps installed from a file need one extra switch before they can read SMS:\n\n1. Open App info\n2. Tap \u22EE (top right) \u2192 Allow restricted settings\n3. Permissions \u2192 SMS \u2192 Allow\n\nUntil then, just copy the code from your SMS (tap Copy code) and come back \u2014 IUL Mobile fills it in.",
+                    null, "Open App info", new Runnable() { public void run() {
+                        try { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); } catch (Exception e) { }
+                    } }, "Later", null);
+            } else toast("OTP auto-fill is off. Copy the code and come back, or type it.");
         }
     }
 
-    void register(BroadcastReceiver r, IntentFilter f) {
+    void register(BroadcastReceiver r, IntentFilter f) { register(r, f, 4); }
+
+    // flags: 2 = exported (needed for the system SMS broadcast), 4 = not exported
+    void register(BroadcastReceiver r, IntentFilter f, int flags) {
         try {
-            if (Build.VERSION.SDK_INT >= 33) Context.class.getMethod("registerReceiver", BroadcastReceiver.class, IntentFilter.class, int.class).invoke(this, r, f, 4);
+            if (Build.VERSION.SDK_INT >= 33) Context.class.getMethod("registerReceiver", BroadcastReceiver.class, IntentFilter.class, int.class).invoke(this, r, f, flags);
             else registerReceiver(r, f);
         } catch (Exception e) { try { registerReceiver(r, f); } catch (Exception ignored) { } }
     }
@@ -443,7 +592,7 @@ public class MainActivity extends Activity {
     void inject(WebView v) {
         if (!onSite(v.getUrl())) return;
         v.evaluateJavascript("(function(){function run(){if(window.__iux||!document.body)return;window.__iux=1;window.__iulapp=1;window.__zoom="
-            + zoomOn() + ";window.__dark=" + Ui.dark(this) + ";window.__hasLogin=" + prefs().contains("data") + ";window.__iulv=" + versionJson() + ";"
+            + zoomOn() + ";window.__dark=" + Ui.sys(this) + ";window.__hasLogin=" + prefs().contains("data") + ";window.__iulv=" + versionJson() + ";"
             + "var st=document.createElement('style');st.textContent=" + JSONObject.quote(asset("style.css"))
             + ";document.head.appendChild(st);" + asset("content.js") + "\n}"
             + "if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();})()", null);

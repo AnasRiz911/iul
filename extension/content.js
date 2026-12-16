@@ -20,9 +20,23 @@
   root.classList.add('iux');
 
   /* ---------- theme (follows the phone) ---------- */
-  const applyTheme = d => { window.__dark = !!d; root.dataset.iuxTheme = d ? 'dark' : 'light'; };
-  window.__iuxTheme = applyTheme;
-  applyTheme(typeof window.__dark === 'boolean' ? window.__dark : matchMedia('(prefers-color-scheme: dark)').matches);
+  let sysDark = typeof window.__dark === 'boolean' ? window.__dark : matchMedia('(prefers-color-scheme: dark)').matches;
+  let pref = 'auto';
+  try { pref = localStorage.getItem('iux-theme') || 'auto'; } catch {}
+  const paint = ui => {
+    root.dataset.iuxTheme = pref === 'dark' || (pref === 'auto' && sysDark) ? 'dark' : 'light';
+    root.dataset.iuxPref = pref;
+    if (ui !== false) syncTheme();
+  };
+  window.__iuxTheme = d => { sysDark = !!d; paint(); };
+  try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => { if (!window.__iulapp) { sysDark = e.matches; paint(); } }); } catch {}
+  const setTheme = m => {
+    pref = m;
+    try { localStorage.setItem('iux-theme', m); } catch {}
+    paint();
+    if (window.__iulapp) location.href = 'iulapp://theme?m=' + m;
+  };
+  paint(false);
 
   let vp = document.querySelector('meta[name=viewport]');
   if (!vp) document.head.append(vp = el('meta', { name: 'viewport' }));
@@ -75,6 +89,17 @@
     eye: 'M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z',
     dash: 'M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z',
     chev: 'M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z',
+    play: 'M8 5v14l11-7z',
+    globe: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z',
+    bookmarkb: 'M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2zm0 15l-5-2.18L7 18V5h10v13z',
+    download: 'M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z',
+    notes: 'M19 3H4.99C3.89 3 3 3.9 3 5l.01 14c0 1.1.89 2 1.99 2h10l6-6V5c0-1.1-.9-2-2-2zM7 8h10v2H7V8zm5 6H7v-2h5v2zm2 5.5V14h5.5L14 19.5z',
+    openin: 'M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z',
+    list: 'M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z',
+    shield: 'M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z',
+    sun: 'M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58a.996.996 0 00-1.41 0 .996.996 0 000 1.41l1.06 1.06c.39.39 1.03.39 1.41 0s.39-1.03 0-1.41L5.99 4.58zm12.37 12.37a.996.996 0 00-1.41 0 .996.996 0 000 1.41l1.06 1.06c.39.39 1.03.39 1.41 0a.996.996 0 000-1.41l-1.06-1.06zm1.06-10.96a.996.996 0 000-1.41.996.996 0 00-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06zM7.05 18.36a.996.996 0 000-1.41.996.996 0 00-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06z',
+    moon: 'M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98 0-5.4-2.42-5.4-5.4 0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z',
+    auto: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18V4c4.41 0 8 3.59 8 8s-3.59 8-8 8z',
     copy: 'M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z'
   };
   const NS = 'http://www.w3.org/2000/svg';
@@ -100,6 +125,30 @@
     document.querySelector('.iux-snack')?.remove();
     const s = el('div', { className: 'iux-snack', textContent: msg });
     document.body.append(s); setTimeout(() => s.classList.add('out'), 2600); setTimeout(() => s.remove(), 3000);
+  };
+
+  /* ---------- theme controls: Auto, Light, Dark ---------- */
+  const THEMES = [['auto', 'Auto', 'auto'], ['light', 'Light', 'sun'], ['dark', 'Dark', 'moon']];
+  function syncTheme() {
+    document.querySelectorAll('.iux-theme-btn').forEach(b => {
+      const t = THEMES.find(x => x[0] === pref);
+      b.replaceChildren(svg(t[2]));
+      b.title = b.ariaLabel = 'Theme: ' + t[1] + ' (tap to change)';
+    });
+    document.querySelectorAll('.iux-seg button').forEach(b => b.classList.toggle('on', b.dataset.m === pref));
+  }
+  const themeBtn = () => {
+    const b = el('button', { type: 'button', className: 'iux-iconbtn iux-theme-btn' });
+    b.onclick = () => setTheme({ auto: 'light', light: 'dark', dark: 'auto' }[pref]);
+    queueMicrotask(syncTheme); return b;
+  };
+  const seg = () => {
+    const g = el('div', { className: 'iux-seg', role: 'group' });
+    THEMES.forEach(([m, label, ic]) => {
+      const b = el('button', { type: 'button' }, svg(ic), label);
+      b.dataset.m = m; b.onclick = () => setTheme(m); g.append(b);
+    });
+    queueMicrotask(syncTheme); return g;
   };
 
   /* ---------- press ripple ---------- */
@@ -288,7 +337,7 @@
 
     const screen = el('div', { className: 'iux-auth-screen' });
     const slot = el('div', { className: 'iux-auth-form' });
-    screen.append(el('div', { className: 'iux-auth-bar' }, back, brand), art,
+    screen.append(el('div', { className: 'iux-auth-bar' }, back, brand, themeBtn()), art,
       el('h1', { className: 'iux-auth-title', textContent: 'Welcome back!' }),
       quick, forget, el('div', { className: 'iux-or', textContent: 'OR' }), slot,
       el('p', { className: 'iux-legal', textContent: 'IUL Mobile is an unofficial student app. Your saved login stays on this phone, protected by your screen lock.' }));
@@ -388,7 +437,7 @@
     }
   }
 
-  function openSearch(links) {
+  function openSearch(links, restore) {
     const prev = document.querySelector('.iux-search-page');
     if (prev && !prev.classList.contains('iux-closing')) return;
     prev?.remove();
@@ -402,7 +451,8 @@
     const panel = el('div', { className: 'iux-panel' }, el('div', { className: 'iux-grip' }), bar, chips, status, out);
     page.append(panel);
     page.onclick = e => { if (e.target === page) history.back(); };
-    let kind = 'All', index = [];
+    let kind = restore?.kind || 'All', index = [];
+    if (restore?.q) input.value = restore.q;
     const pages = [...links].map(([url, text]) => ({ type: 'Pages', text, where: 'Menu', url }));
     const draw = () => {
       const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
@@ -418,8 +468,11 @@
         row.append(el('i', {}, svg({ Courses: 'school', Files: 'doc', Notices: 'campaign', Content: 'search' }[i.type] || icon(i.text))), text);
         row.onclick = e => {
           e.preventDefault();
-          try { if (i.find) sessionStorage.setItem('iux-find', i.find); } catch {}
-          if (/\.pdf/i.test(i.url)) location.href = i.url; else location.replace(i.url);
+          try {
+            if (i.find) sessionStorage.setItem('iux-find', i.find);
+            sessionStorage.setItem('iux-reopen', JSON.stringify({ q: input.value, kind, at: Date.now() }));
+          } catch {}
+          location.href = i.url;
         };
         out.append(row);
       });
@@ -468,38 +521,58 @@
   }
 
   /* ---------- automatic OTP ---------- */
-  const OTP_RE = /otp|one.?time|verification|passcode/i;
-  const otpFields = () => [...document.querySelectorAll('input')].filter(i => i.offsetParent && !i.disabled && !/hidden|password|checkbox|radio|submit|file/.test(i.type)
-    && (i.autocomplete === 'one-time-code' || OTP_RE.test(i.name + ' ' + i.id + ' ' + (i.placeholder || '') + ' ' + (i.getAttribute('aria-label') || ''))));
-  const digitBoxes = () => { const b = [...document.querySelectorAll('input[maxlength="1"]')].filter(i => i.offsetParent && !i.disabled && /text|tel|number/.test(i.type)); return b.length >= 4 && b.length <= 8 ? b : []; };
+  const OTP_RE = /otp|one.?time|verification|passcode|sms.?code/i;
+  const OTP_TXT = /\botp\b|one[- ]?time|verification code|passcode/i;
+  const NOT_OTP = /mobile|phone|email|stu_email|stu_password|captcha|security_code|enroll|name|address|pin.?code|zip/i;
+  const grpText = i => clean((i.closest('.form-group, .mb-3, .input-group, .field, label, td') || i.parentElement)?.textContent || '').slice(0, 140) + ' ' + (i.getAttribute('aria-label') || '') + ' ' + [...(i.labels || [])].map(l => l.textContent).join(' ');
+  const otpScore = i => {
+    if (!i.offsetParent || i.disabled || /hidden|checkbox|radio|submit|button|file|image|email|date/.test(i.type)) return 0;
+    const own = i.name + ' ' + i.id + ' ' + (i.placeholder || '') + ' ' + (i.getAttribute('aria-label') || '');
+    if (i.autocomplete === 'one-time-code') return 4;
+    if (OTP_RE.test(own)) return 3;
+    if (NOT_OTP.test(own) || (i.maxLength > 8 && i.maxLength < 1e5)) return 0;
+    return OTP_TXT.test(grpText(i)) ? 2 : 0;
+  };
+  const otpFields = () => [...document.querySelectorAll('input')].map(i => [i, otpScore(i)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+  const digitBoxes = () => { const b = [...document.querySelectorAll('input[maxlength="1"]')].filter(i => i.offsetParent && !i.disabled && /text|tel|number|password/.test(i.type)); return b.length >= 4 && b.length <= 8 ? b : []; };
   const setVal = (i, v) => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, v);
     i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true }));
+    i.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }));
   };
   let otpChip = null, otpAt = 0;
   const chip = (text, live) => {
     otpChip?.remove();
     otpChip = el('div', { className: 'iux-otp' + (live ? ' live' : '') }, el('i', {}), el('span', { textContent: text }));
     document.body.append(otpChip);
-    const mine = otpChip; setTimeout(() => { mine.classList.add('out'); setTimeout(() => mine.remove(), 400); }, live ? 240000 : 2400);
+    const mine = otpChip; setTimeout(() => { mine.classList.add('out'); setTimeout(() => mine.remove(), 400); }, live ? 240000 : 2600);
   };
   window.__iuxFillOtp = code => {
     const one = otpFields(), boxes = digitBoxes();
     if (boxes.length && boxes.length >= code.length && (!one.length || one[0].maxLength === 1)) { code.split('').forEach((c, n) => setVal(boxes[n], c)); boxes[Math.min(code.length, boxes.length) - 1].focus(); }
-    else if (one.length) setVal(one[0], one[0].maxLength > 0 ? code.slice(0, one[0].maxLength) : code);
+    else if (one.length) { const f = one[0]; setVal(f, f.maxLength > 0 ? code.slice(0, f.maxLength) : code); f.focus(); }
     else return false;
     chip('OTP filled \u2713 \u2014 check it and continue'); return true;
   };
-  const watchOtp = () => {
+  const watchOtp = force => {
     const f = otpFields(), b = digitBoxes();
-    f.forEach(i => { i.setAttribute('autocomplete', 'one-time-code'); i.setAttribute('inputmode', 'numeric'); });
-    if (window.__iulapp && (f.length || b.length) && Date.now() - otpAt > 30000) { otpAt = Date.now(); chip('Waiting for your OTP \u2014 reading SMS automatically', true); location.href = 'iulapp://otp'; }
+    f.forEach(i => { i.setAttribute('autocomplete', 'one-time-code'); if (i.type !== 'password') i.setAttribute('inputmode', 'numeric'); });
+    if (window.__iulapp && (f.length || b.length || force === true) && Date.now() - otpAt > 30000) {
+      otpAt = Date.now(); chip('Waiting for your OTP \u2014 reading SMS, or copy the code and come back', true); location.href = 'iulapp://otp';
+    }
   };
-  setInterval(watchOtp, 1500);
+  // tapping a "Send / Resend OTP" button starts listening straight away, before the box even appears
+  document.addEventListener('click', e => {
+    const t = e.target.closest?.('button, a, input[type=button], input[type=submit]');
+    if (t && /(send|get|resend|request|generate).{0,14}otp|otp.{0,14}(send|resend)|resend code/i.test(t.textContent + ' ' + (t.value || ''))) setTimeout(() => { otpAt = 0; watchOtp(true); }, 350);
+  }, true);
+  setInterval(() => watchOtp(), 1500);
 
   /* ---------- the app shell ---------- */
   const findDrawer = () => {
     if (document.querySelector('.iux-drawer')) return;
+    const vx = document.querySelector('.main-menu');
+    if (vx) { vx.classList.add('iux-drawer'); return; }
     const names = [...document.querySelectorAll('a')].filter(a => !a.closest('.iux-sheet, .iux-dock, .iux-chat, .iux-search-page') && /^\s*(private files|contact us|logout)\s*$/i.test(a.textContent));
     if (names.length < 2) return;
     let n = names[0];
@@ -509,15 +582,16 @@
     }
   };
 
-  if (portal && matchMedia('(max-width: 820px)').matches) {
+  if (portal) {
     root.classList.add('iux-portal');
     if (lms) root.classList.add('iux-lms');
     findDrawer();
-    const links = new Map();
+    const links = new Map(), menuLinks = new Map();
     document.querySelectorAll('#layout-menu a[href], #layout-navbar .dropdown-menu a[href], .iux-drawer a[href], .content-wrapper a[href]').forEach(a => {
       const label = a.textContent.trim().replace(/\s+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace('Deatils', 'Details'), href = a.getAttribute('href');
       if (!label || label.length > 34 || /^(#|javascript:)|\.pdf|^view/i.test(href) || /view attach|upload assignment|^explore$/i.test(label)) return;
       if (!links.has(a.href)) links.set(a.href, label);
+      if (a.closest('#layout-menu, #layout-navbar, .iux-drawer') && !menuLinks.has(a.href)) menuLinks.set(a.href, label);
     });
     const tile = ([href, label]) => {
       const a = el('a', { className: 'iux-tile', href });
@@ -531,9 +605,13 @@
     back.onclick = () => history.back();
     const me = el('a', { href: '/student-ad/student-profile.php', className: 'iux-me' });
     me.setAttribute('aria-label', 'My profile');
-    const photo = document.querySelector('#layout-navbar img[src*="uploads"]');
-    me.append(photo ? el('img', { src: photo.src, alt: '' }) : svg('person'));
-    top.append(back, el('b', { textContent: 'Integral University' }), me);
+    const photo = document.querySelector('#layout-navbar img[src*="uploads"], .header-navbar img.round, .dropdown-user img');
+    const pimg = photo ? el('img', { src: photo.src, alt: '' }) : null;
+    if (pimg) pimg.onerror = () => pimg.replaceWith(svg('person'));
+    me.append(pimg || svg('person'));
+    const findTop = el('button', { type: 'button', className: 'iux-find-top' }, svg('search'), el('span', { textContent: 'Search pages, courses, notices, files' }), el('kbd', { textContent: '/' }));
+    findTop.onclick = () => openSearch(links);
+    top.append(back, el('b', { textContent: 'Integral University' }), findTop, themeBtn(), me);
     document.body.prepend(top);
     addEventListener('scroll', () => top.classList.toggle('scrolled', scrollY > 4), { passive: true });
 
@@ -573,7 +651,7 @@
           location.reload();
         }),
         action('palette', 'Use the original site design', flip));
-      body.append(g, acts);
+      body.append(g, el('div', { className: 'iux-themerow' }, el('span', { textContent: 'Theme' }), seg()), acts);
       extUpdate().then(u => { if (u) { const b = el('a', { className: 'iux-li iux-upd', href: u.url }, el('i', {}, svg('upload')), el('span', {}, el('b', { textContent: 'Extension ' + u.tag + ' is ready' }), el('small', { textContent: 'Download, unzip over the old folder, then reload it in chrome://extensions' }))); acts.prepend(b); } });
     };
 
@@ -633,6 +711,37 @@
     sizeDock();
     try { new ResizeObserver(sizeDock).observe(dock); } catch { addEventListener('resize', sizeDock); }
 
+    /* wide screens: a navigation rail replaces the dock */
+    const rail = el('nav', { className: 'iux-rail' });
+    rail.setAttribute('aria-label', 'Portal');
+    const brand = el('div', { className: 'iux-rail-brand' });
+    brand.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="' + cookie(20, 20, 17, 8, .09) + '" style="fill:var(--ter)"/><path d="M13 22 L20 12 L27 22 Z" style="fill:var(--on-ter)"/></svg>';
+    brand.append(el('span', { textContent: 'Integral' }));
+    const rItem = (ic, label, href, fn) => {
+      const x = el(href ? 'a' : 'button', href ? { href } : { type: 'button' });
+      try { if (href && new URL(href, location.href).pathname === path) x.setAttribute('aria-current', 'page'); } catch {}
+      x.append(svg(ic), el('span', { textContent: label }));
+      if (fn) x.onclick = () => fn(x);
+      return x;
+    };
+    const lead = el('div', { className: 'iux-rail-list' },
+      rItem('home', 'Home', '/student-ad/dashboard.php'), rItem('school', 'My Learning', '/lms-ad-1970/dashboard.php'),
+      rItem('assignment', 'Assignments', null, () => open('Assignments', quickList)), rItem('campaign', 'Notices', '/student-ad/all-notification.php'));
+    const rest = el('div', { className: 'iux-rail-list' });
+    (menuLinks.size ? menuLinks : links).forEach((label, href) => { if (!/^(dashboard|my learning|notice|notification|back|add new|reply|open)/i.test(label)) rest.append(rItem(icon(label), label, href)); });
+    rail.append(brand, lead, el('p', { className: 'iux-rail-label', textContent: 'Portal' }), rest,
+      el('div', { className: 'iux-rail-foot' }, el('div', { className: 'iux-themerow' }, el('span', { textContent: 'Theme' }), seg()),
+        rItem('person', 'About IUL Mobile', null, () => open('About', aboutBody))));
+    document.body.append(rail);
+    addEventListener('keydown', e => {
+      const t = e.target;
+      const typingNow = t && t.matches && t.matches('input, textarea, select, [contenteditable="true"]');
+      if (e.key === '/' && !typingNow && !e.ctrlKey && !e.metaKey) { e.preventDefault(); openSearch(links); }
+      if (e.key === 'Escape') {
+        if (!window.__iuxBack()) { const s = document.querySelector('.iux-search-page:not(.iux-closing)'); if (s) history.back(); }
+      }
+    });
+
     /* dashboard: a short home screen, with the whole original page one tap away */
     const content = document.querySelector('.content-wrapper');
     if (path === '/student-ad/dashboard.php' && content) {
@@ -676,14 +785,208 @@
       content.prepend(home);
     }
 
+    /* ---------- My Learning: rebuilt as Material 3 Expressive from the course portal's own data ---------- */
+    const ring = pct => {
+      const r = 18, c = 2 * Math.PI * r, s = document.createElementNS(NS, 'svg');
+      s.setAttribute('viewBox', '0 0 44 44'); s.setAttribute('class', 'iux-ring');
+      s.innerHTML = '<circle class="t" cx="22" cy="22" r="18"/><circle class="v" cx="22" cy="22" r="18" transform="rotate(-90 22 22)" stroke-dasharray="' + c.toFixed(1) + '" stroke-dashoffset="' + c.toFixed(1) + '"/><text x="22" y="26.5" text-anchor="middle">' + pct + '%</text>';
+      requestAnimationFrame(() => requestAnimationFrame(() => s.querySelector('.v').setAttribute('stroke-dashoffset', (c * (1 - Math.min(100, pct) / 100)).toFixed(1))));
+      return s;
+    };
+    const btn = (cls, ic, text, href) => {
+      const a = el(href ? 'a' : 'button', href ? { href, className: 'iux-btn2 ' + cls } : { type: 'button', className: 'iux-btn2 ' + cls });
+      a.append(svg(ic), el('span', { textContent: text })); return a;
+    };
+    const sec = (title, sub, ...kids) => {
+      const s = el('section', { className: 'iux-sec' }, el('div', { className: 'iux-sec-head' }, el('h2', { textContent: title }), sub ? el('p', { textContent: sub }) : null), ...kids);
+      return s;
+    };
+    const norm = t => (t || '').replace(/\s+/g, '').toUpperCase();
+    const tc = t => (t || '').toLowerCase().replace(/(^|[\s(\-\/])([a-z])/g, (m, a, b, off) => a + b.toUpperCase())
+      .replace(/(?<=\S\s)(Of|And|In|The|To|For|On|At|With|A|An)(?=\s)/g, w => w.toLowerCase());
+    function playVideo(src, title) {
+      const v = el('video', { controls: true, autoplay: true, playsInline: true, src });
+      const x = el('button', { type: 'button', className: 'iux-x' }, svg('close'));
+      const box = el('div', { className: 'iux-vdialog' }, el('div', { className: 'iux-vbox' },
+        el('div', { className: 'iux-vhead' }, el('b', { textContent: title }), x), v));
+      const done = () => { try { v.pause(); } catch {} box.classList.add('out'); setTimeout(() => box.remove(), 220); };
+      x.onclick = done; box.onclick = e => { if (e.target === box) done(); };
+      document.body.append(box);
+    }
+
+    function lmsDashboard(content) {
+      const body = content.querySelector('.content-body') || content;
+      const pb = document.querySelector('.bookmark-icons b');
+      const pparts = pb ? pb.innerHTML.split(/<br\s*\/?>/i).map(x => clean(x.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' '))) : [];
+      const programRaw = (pparts[0] || '').replace(/^My Course:\s*/i, ''), term = pparts[1] || '';
+      const courses = [...document.querySelectorAll('.mycard')].map(c => ({
+        code: clean((c.querySelector('h5')?.textContent || '').replace(/^.*?:/, '')), name: clean(c.querySelector('.sp-label')?.textContent),
+        pct: parseInt(c.querySelector('.progress-bar')?.style.width, 10) || 0,
+        explore: c.querySelector('a[href*="subject.php"]')?.href, upload: c.querySelector('a[href*="upload-assignment"]')?.href })).filter(c => c.name);
+      const rows = [...document.querySelectorAll('.avg-sessions > .col-5')].map(c5 => {
+        const c7 = c5.nextElementSibling, up = c7?.querySelector('a[href*="upload-assignment"]'), dl = c7?.querySelector('a[href*="assign_download"]');
+        return { code: clean((c5.querySelector('p')?.textContent || '').replace(/Sub\.?\s*Code\s*(BCA\s*)?/i, '')), pct: parseInt(c5.querySelector('small')?.textContent.replace(/\D/g, ''), 10) || 0,
+          dl: dl?.href, up: up?.href, done: /view|update/i.test(up?.textContent || '') };
+      });
+      const vids = [...new Set([...document.querySelectorAll('video.myvid source')].map(s => s.getAttribute('src')))].filter(Boolean).slice(0, 12).map(src => {
+        const raw = decodeURIComponent(src.split('/').pop().replace(/\.mp4.*$/i, '')), m = raw.match(/^(.*?)[_\s-]*UNIT[\s_-]*(\d+)/i);
+        return { src: new URL(src, location.href).href, code: m ? clean(m[1].replace(/[_-]/g, ' ')) : clean(raw), unit: m ? 'Unit ' + m[2] : 'Session' };
+      });
+      const news = [];
+      document.querySelectorAll('marquee > *').forEach(n => {
+        if (n.tagName === 'P' && n.querySelector('b.blink')) {
+          const bs = n.querySelectorAll('b'), a = n.querySelector('a[href]');
+          news.push({ date: clean(bs[0]?.textContent), title: clean(bs[1]?.textContent), link: a?.href, more: '' });
+        } else if (news.length && !/^(IMG|BR)$/.test(n.tagName)) news[news.length - 1].more += (news[news.length - 1].more ? '\n' : '') + clean(n.textContent);
+      });
+      const portalLinks = [...document.querySelectorAll('.btn-success, .btn-info')].filter(a => a.href && /student-ad/.test(a.href));
+      const imgLinks = [...document.querySelectorAll('.content-body a[href] > img[src*="images/"]')].map(i => i.parentElement)
+        .filter(a => !/iul_logo/.test(a.innerHTML)).slice(0, 4);
+      const left = rows.filter(r => !r.done).length;
+
+      const home = el('div', { className: 'iux-lms-home' });
+      const hero = el('header', { className: 'iux-lms-hero' });
+      hero.innerHTML = '<svg class="iux-hero-art" viewBox="0 0 120 120" aria-hidden="true"><path d="' + cookie(60, 60, 52, 9, .08) + '"/></svg>';
+      hero.append(el('span', { className: 'iux-eyebrow', textContent: 'My Learning' }),
+        el('h1', { textContent: tc(programRaw || 'Your program') }),
+        term ? el('p', { textContent: term }) : null,
+        el('div', { className: 'iux-stats' },
+          el('span', {}, el('b', { textContent: courses.length }), ' subjects'),
+          el('span', { className: left ? 'warn' : '' }, el('b', { textContent: left }), left === 1 ? ' assignment to upload' : ' assignments to upload')));
+      home.append(hero);
+
+      if (courses.length) {
+        const grid = el('div', { className: 'iux-courses' });
+        courses.forEach((c, n) => {
+          const row = rows.find(r => norm(r.code).endsWith(norm(c.code)) || norm(c.code).endsWith(norm(r.code)));
+          const card = el('article', { className: 'iux-course c' + (n % 3) });
+          card.style.setProperty('--i', n);
+          card.innerHTML = '<svg class="iux-course-art" viewBox="0 0 120 120" aria-hidden="true"><path d="' + cookie(60, 60, 54, 7 + (n % 3), .1) + '"/></svg>';
+          card.append(el('div', { className: 'iux-course-top' }, el('span', { className: 'iux-code', textContent: c.code }), ring(c.pct)),
+            el('h3', { textContent: tc(c.name) }),
+            el('div', { className: 'iux-actions' },
+              c.explore ? btn('fill', 'book', 'Explore', c.explore) : null,
+              (c.upload || row?.up) ? btn(row?.done ? 'tonal ok' : 'tonal todo', row?.done ? 'check' : 'upload', row?.done ? 'View assignment' : 'Upload assignment', c.upload || row.up) : null));
+          grid.append(card);
+        });
+        home.append(sec('Subjects', 'Open a subject for notes, videos and reading links', grid));
+      }
+      if (vids.length) {
+        const rowEl = el('div', { className: 'iux-vrow' });
+        vids.forEach((v, n) => {
+          const t = el('video', { muted: true, playsInline: true, preload: 'metadata', src: v.src + '#t=1' });
+          const card = el('button', { type: 'button', className: 'iux-vcard' }, el('span', { className: 'iux-vthumb' }, t, el('i', {}, svg('play'))),
+            el('b', { textContent: v.code }), el('small', { textContent: v.unit }));
+          card.style.setProperty('--i', n);
+          card.onclick = () => playVideo(v.src, v.code + ' · ' + v.unit);
+          rowEl.append(card);
+        });
+        home.append(sec('Latest session videos', 'Tap to watch inside the app', rowEl));
+      }
+      if (rows.length) {
+        const list = el('div', { className: 'iux-alist' });
+        rows.sort((a, b) => a.done - b.done).forEach((r, n) => {
+          const it = el('div', { className: 'iux-arow' + (r.done ? ' done' : '') });
+          it.style.setProperty('--i', n);
+          it.append(el('div', { className: 'iux-arow-main' }, el('b', { textContent: r.code }),
+            el('div', { className: 'iux-meter' }, el('i', { style: 'width:' + r.pct + '%' })), el('small', { textContent: r.done ? 'Uploaded · ' + r.pct + '%' : 'Not uploaded yet' })),
+            el('div', { className: 'iux-actions' }, r.dl ? btn('tonal', 'download', 'Download', r.dl) : null,
+              r.up ? btn(r.done ? 'tonal ok' : 'fill', r.done ? 'check' : 'upload', r.done ? 'View' : 'Upload', r.up) : null));
+          list.append(it);
+        });
+        home.append(sec('Assignments', left ? left + ' still to upload' : 'Everything is uploaded', list));
+      }
+      if (news.length) {
+        const list = el('div', { className: 'iux-news' });
+        news.slice(0, 8).forEach((n, i) => {
+          const it = el('article', { className: 'iux-new' }, el('span', { className: 'iux-date', textContent: n.date }), el('b', { textContent: n.title }),
+            n.more ? el('p', { textContent: n.more.replace(/\n+/g, ' · ').slice(0, 220) }) : null, n.link ? btn('tonal', 'doc', 'View attachment', n.link) : null);
+          it.style.setProperty('--i', i); list.append(it);
+        });
+        const all = document.querySelector('a[href*="view-all-notice"]');
+        home.append(sec('Announcements', 'From the university', list, all ? btn('tonal wide', 'campaign', 'See all notices', all.href) : null));
+      }
+      const quick = el('div', { className: 'iux-qlinks' });
+      portalLinks.forEach(a => quick.append(btn('fill wide', a.href.includes('event-calendar') ? 'event' : 'home', clean(a.textContent), a.href)));
+      const label = a => /ndl|library/i.test(a.href) ? 'Digital Library' : /open-source/.test(a.href) ? 'Open Source' : /internship/.test(a.href) ? 'Internship' : /cs-assoc/.test(a.href) ? 'CS Association' : 'Explore';
+      if (imgLinks.length) { const g = el('div', { className: 'iux-imgs' }); imgLinks.forEach(a => { const i = a.querySelector('img'); const c = el('a', { className: 'iux-imgcard', href: a.href }, el('img', { src: i.src, alt: '', loading: 'lazy' }), el('b', { textContent: label(a) })); g.append(c); }); quick.append(g); }
+      if (quick.children.length) home.append(sec('More from the university', null, quick));
+
+      const rest = el('button', { type: 'button', className: 'iux-pdf iux-fulltoggle' }, svg('dash'), el('span', { textContent: 'Show original page' }), svg('expand', 'iux-chev'));
+      rest.onclick = () => {
+        const on = body.classList.toggle('iux-full'); rest.classList.toggle('on', on);
+        rest.querySelector('span').textContent = on ? 'Hide original page' : 'Show original page';
+        if (on) setTimeout(() => body.querySelector('.iux-orig')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+      };
+      home.append(rest);
+      [...body.children].forEach(c => c.classList.add('iux-orig'));
+      body.classList.add('iux-replaced'); body.prepend(home);
+    }
+
+    function lmsSubject(content) {
+      const body = content.querySelector('.content-body') || content;
+      const card = body.querySelector('.card');
+      const title = clean(card?.querySelector('.card-title')?.textContent);
+      const [prog, ...nameParts] = title.split(/\s+-\s+/);
+      const chips = [...body.querySelectorAll('.btn-group a')].map(a => ({ t: clean(a.textContent), href: a.getAttribute('href'), a }));
+      const rows = [...body.querySelectorAll('table tr')].filter(r => r.querySelector('td')).map(r => {
+        const td = r.querySelectorAll('td'), q = sel => r.querySelector(sel);
+        const bm = q('a[href*="bookmark="]');
+        return { n: clean(td[0].textContent), name: clean(td[1]?.textContent), pdf: q('a[href*="type=pdf"]')?.href, video: q('a[href*="type=video"]')?.href,
+          en: q('a[href*="type=web"]')?.href, hi: q('a[href*="type=webh"]')?.href, bm: bm?.href, saved: bm && !/gray/i.test(bm.querySelector('i')?.getAttribute('style') || 'gray') };
+      });
+      if (!rows.length) return;
+      const home = el('div', { className: 'iux-lms-home iux-subject' });
+      const hero = el('header', { className: 'iux-lms-hero' });
+      hero.innerHTML = '<svg class="iux-hero-art" viewBox="0 0 120 120" aria-hidden="true"><path d="' + cookie(60, 60, 52, 9, .08) + '"/></svg>';
+      hero.append(el('span', { className: 'iux-eyebrow', textContent: prog || 'Subject' }),
+        el('h1', { textContent: tc(nameParts.join(' - ')) }),
+        el('div', { className: 'iux-stats' }, el('span', {}, el('b', { textContent: rows.length }), rows.length === 1 ? ' unit' : ' units')));
+      const cr = el('div', { className: 'iux-chiprow' });
+      chips.forEach(c => {
+        const ic = /home/i.test(c.t) ? 'home' : /curric/i.test(c.t) ? 'list' : /syllabus/i.test(c.t) ? 'book' : /quiz/i.test(c.t) ? 'quiz' : /bookmark/i.test(c.t) ? 'bookmark' : /blog/i.test(c.t) ? 'edit' : /forum/i.test(c.t) ? 'forum' : /note/i.test(c.t) ? 'notes' : 'link';
+        const b = el(c.href && c.href !== '#' ? 'a' : 'button', c.href && c.href !== '#' ? { href: c.a.href } : { type: 'button' });
+        b.className = 'iux-chip'; b.append(svg(ic), c.t);
+        if (!c.href || c.href === '#') b.onclick = () => { if (c.a.dataset.target) c.a.click(); else toast('Not available yet'); };
+        cr.append(b);
+      });
+      hero.append(cr); home.append(hero);
+      const list = el('div', { className: 'iux-units' });
+      rows.forEach((r, i) => {
+        const u = el('article', { className: 'iux-unit c' + (i % 3) });
+        u.style.setProperty('--i', i);
+        u.append(el('span', { className: 'iux-unit-n', textContent: r.n || i + 1 }), el('h3', { textContent: tc(r.name) }),
+          el('div', { className: 'iux-unit-acts' },
+            r.pdf ? btn('tonal', 'doc', 'Notes', r.pdf) : null, r.video ? btn('fill', 'play', 'Video', r.video) : null,
+            r.en ? btn('tonal', 'globe', 'English', r.en) : null, r.hi ? btn('tonal', 'globe', 'Hindi', r.hi) : null,
+            r.bm ? btn('icon' + (r.saved ? ' on' : ''), r.saved ? 'bookmark' : 'bookmarkb', '', r.bm) : null));
+        list.append(u);
+      });
+      home.append(sec('Units', 'Notes, session videos and reading links for each unit', list));
+      const rest = el('button', { type: 'button', className: 'iux-pdf iux-fulltoggle' }, svg('dash'), el('span', { textContent: 'Show original page' }), svg('expand', 'iux-chev'));
+      rest.onclick = () => { const on = body.classList.toggle('iux-full'); rest.classList.toggle('on', on); rest.querySelector('span').textContent = on ? 'Hide original page' : 'Show original page'; };
+      home.append(rest);
+      [...body.children].forEach(c => { if (!c.classList.contains('modal')) c.classList.add('iux-orig'); });
+      body.classList.add('iux-replaced'); body.prepend(home);
+      // the My Notes dialog lives inside the original markup; keep it reachable
+      body.querySelectorAll('.modal').forEach(m => document.body.append(m));
+    }
+    if (lms) {
+      const content = document.querySelector('.content-wrapper') || document.querySelector('.app-content');
+      try {
+        if (content && /\/dashboard\.php$/.test(path) && document.querySelector('.mycard')) lmsDashboard(content);
+        else if (content && /\/subject\.php$/.test(path)) lmsSubject(content);
+      } catch (e) { document.querySelector('.iux-lms-home')?.remove(); (content || document).querySelectorAll('.iux-orig').forEach(n => n.classList.remove('iux-orig')); }
+    }
+
     const title = links.get(location.origin + path) ||
       path.split('/').pop().replace('.php', '').replace(/[-_]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-    if (content && title && !/dashboard\.php|all-notification/.test(path)) {
+    if (content && title && !/dashboard\.php|all-notification|\/subject\.php/.test(path)) {
       const head = el('div', { className: 'iux-head' });
       head.append(el('i', {}, svg(icon(title))), el('b', { textContent: title }));
       content.prepend(head);
     }
-    document.querySelectorAll('a[href*="upload-assignment"]').forEach(a => a.classList.add(/view|update/i.test(a.textContent) ? 'iux-done' : 'iux-todo'));
+    document.querySelectorAll('a[href*="upload-assignment"]:not(.iux-btn2)').forEach(a => a.classList.add(/view|update/i.test(a.textContent) ? 'iux-done' : 'iux-todo'));
     let wanted = '';
     try { wanted = sessionStorage.getItem('iux-find') || ''; sessionStorage.removeItem('iux-find'); } catch {}
     if (wanted) setTimeout(() => {
@@ -696,6 +999,13 @@
     const typing = e => root.classList.toggle('iux-typing', e.type === 'focusin' && e.target.matches('textarea, [contenteditable="true"], input:not([type=checkbox]):not([type=radio]):not([type=file])'));
     document.addEventListener('focusin', typing);
     document.addEventListener('focusout', typing);
+    // coming Back from a search result brings the search, its words and filter back exactly as they were
+    try {
+      const r = JSON.parse(sessionStorage.getItem('iux-reopen') || 'null');
+      if (r) sessionStorage.removeItem('iux-reopen');
+      const nav = performance.getEntriesByType('navigation')[0];
+      if (r && Date.now() - r.at < 900000 && nav && nav.type === 'back_forward') setTimeout(() => openSearch(links, r), 350);
+    } catch {}
   }
 
   /* ---------- forum thread as a conversation ---------- */
@@ -962,6 +1272,44 @@
   }
   try { chat(); } catch (e) { document.querySelector('.iux-chat')?.remove(); root.classList.remove('iux-chatpage'); }
 
+  /* ---------- compose pages (add blog, new discussion) ---------- */
+  if (portal && !document.querySelector('.iux-chat')) {
+    const ed = document.querySelector('.note-editor, .tox-tinymce, .ck-editor');
+    const f = ed?.closest('form');
+    if (ed && f) {
+      root.classList.add('iux-compose'); f.classList.add('iux-cform');
+      f.closest('.card')?.classList.add('iux-flat');
+      f.querySelectorAll('input[type=text]').forEach(i => { if (!i.placeholder) i.placeholder = clean([...(i.labels || [])].map(l => l.textContent).join(' ')) || 'Title'; });
+      f.querySelectorAll('[type=submit], button:not([type=button])').forEach(b => b.classList.add('iux-send-pill'));
+      if (!f.querySelector('.iux-cform-head')) f.prepend(el('div', { className: 'iux-cform-head' }, svg('edit'), el('span', { textContent: 'Write something helpful for your classmates' })));
+    }
+  }
+
+  /* ---------- any other site page gets a browser-style top bar: back, address, more ---------- */
+  if (!portal && !hasLogin && !root.classList.contains('iux-auth') && !document.querySelector('meta[name=iux-offline]')) {
+    root.classList.add('iux-site');
+    const goBack = el('button', { type: 'button', className: 'iux-iconbtn' }, svg('back'));
+    goBack.setAttribute('aria-label', 'Back');
+    goBack.onclick = () => { if (history.length > 1) history.back(); else location.href = '/student-ad/dashboard.php'; };
+    const addr = el('button', { type: 'button', className: 'iux-addr' }, el('b', { textContent: clean(document.title) || location.hostname }),
+      el('small', {}, svg('lock'), el('span', { textContent: location.host + location.pathname })));
+    const copyLink = async () => { try { await navigator.clipboard.writeText(location.href); toast('Link copied'); } catch { toast('Could not copy'); } };
+    addr.onclick = copyLink;
+    const more = el('button', { type: 'button', className: 'iux-iconbtn' }, svg('more'));
+    more.setAttribute('aria-label', 'More');
+    const menu = el('div', { className: 'iux-menu' });
+    const item = (ic, t, fn) => { const b = el('button', { type: 'button' }, svg(ic), t); b.onclick = () => { menu.classList.remove('open'); fn(); }; return b; };
+    menu.append(item('refresh', 'Reload', () => location.reload()), item('copy', 'Copy link', copyLink),
+      item('openin', 'Open in browser', () => { if (window.__iulapp) location.href = 'iulapp://open?u=' + encodeURIComponent(location.href); else window.open(location.href, '_blank'); }),
+      item('home', 'Student portal', () => { location.href = '/student-ad/dashboard.php'; }));
+    more.onclick = e => { e.stopPropagation(); menu.classList.toggle('open'); };
+    document.addEventListener('click', () => menu.classList.remove('open'));
+    window.__iuxChatBack = () => { if (menu.classList.contains('open')) { menu.classList.remove('open'); return true; } return false; };
+    const bar = el('div', { className: 'iux-top iux-browser' }, goBack, addr, themeBtn(), more, menu);
+    document.body.prepend(bar);
+    addEventListener('scroll', () => bar.classList.toggle('scrolled', scrollY > 4), { passive: true });
+  }
+
   /* ---------- notices ---------- */
   if (path.endsWith('all-notification.php')) {
     main?.classList.add('iux-notices');
@@ -982,8 +1330,12 @@
     search.setAttribute('aria-label', 'Search notices');
     field.append(search);
     main?.prepend(field);
-    search.oninput = () => main.querySelectorAll('tbody tr, li.list-group-item').forEach(r =>
-      r.classList.toggle('iux-hide', !r.textContent.toLowerCase().includes(search.value.toLowerCase())));
+    search.oninput = () => {
+      try { sessionStorage.setItem('iux-nq', search.value); } catch {}
+      main.querySelectorAll('tbody tr, li.list-group-item').forEach(r =>
+        r.classList.toggle('iux-hide', !r.textContent.toLowerCase().includes(search.value.toLowerCase())));
+    };
+    try { const q = sessionStorage.getItem('iux-nq'); if (q) { search.value = q; search.oninput(); } } catch {}
   }
 
   /* simple data tables become one card per row */
