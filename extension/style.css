@@ -23,8 +23,7 @@ html.iux[data-iux-theme=dark]{
   color-scheme:dark}
 
 /* text inside our own components always follows our colours, never the site's */
-html.iux :where([class*="iux-"]) :where(b,strong,small,span,p,em,i,a,h1,h2,h3,h4,h5,h6,li,label){color:inherit}
-html.iux :where([class*="iux-"]) :where(svg,svg path){fill:currentColor}
+html.iux :where([class*="iux-"]) :where(b,strong,small,span,p,em,i,a,h1,h2,h3,h4,h5,h6,li,label):not([class*="iux-"]){color:inherit}
 html.iux body{font-family:var(--f)!important;background:var(--sf)!important;color:var(--ink);-webkit-tap-highlight-color:transparent}
 html.iux img,html.iux video,html.iux iframe{max-width:100%}
 html.iux .iux-scroll{overflow-x:auto;max-width:100%}
@@ -642,3 +641,19 @@ html.iux-fsmode,html.iux-fsmode body{overflow:hidden!important}
 .iux-fszoom{min-width:48px;text-align:center;font:600 13px var(--f);color:var(--ink-2)}
 @media(max-width:380px){.iux-fszoom{display:none}}
 .iux-fsbar .iux-iconbtn.on{background:var(--pri);color:var(--on-pri)}
+
+/* icons: always the colour of the button they sit in */
+html.iux .iux-i,html.iux .iux-i *,html.iux svg.iux-i path{fill:currentColor!important;stroke:none!important;color:inherit}
+html.iux .iux-iconbtn,html.iux .iux-find,html.iux .iux-find-top,html.iux .iux-ind,html.iux .iux-tile i,html.iux .iux-li i,html.iux .iux-note i,html.iux .iux-lead,html.iux .iux-menu button{color:var(--ink)}
+html.iux .iux-bar a,html.iux .iux-bar button{color:var(--ink-2)!important}
+html.iux .iux-bar [aria-current] .iux-ind,html.iux .iux-bar [aria-pressed=true] .iux-ind{color:var(--on-sec-c)}
+html.iux .iux-iconbtn.on,html.iux .iux-send,html.iux .iux-go{color:var(--on-pri)}
+html.iux .iux-tile i,html.iux .iux-note i,html.iux .iux-head i{color:var(--on-pri-c)}
+html.iux .iux-tile:nth-child(3n+2) i,html.iux .iux-note:nth-child(3n+2) i{color:var(--on-sec-c)}
+html.iux .iux-tile:nth-child(3n) i,html.iux .iux-note:nth-child(3n) i{color:var(--on-ter-c)}
+html.iux .iux-li i{color:var(--on-sec-c)}
+/* notices line up with the heading */
+html.iux .iux-notices tbody{padding:0 12px}.iux-notices .iux-note{margin:0 0 4px}
+/* the learning pages: no stray coloured strips at the top */
+html.iux-lms,html.iux-lms body{border:0!important;box-shadow:none!important}
+html.iux-lms body::before,html.iux-lms body::after,html.iux-lms .app-content::before,html.iux-lms .content-wrapper::before{content:none!important;display:none!important}

@@ -4,6 +4,7 @@ import android.app.*;
 import android.content.*;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
+import android.graphics.Color;
 import android.graphics.Rect;
 import android.net.*;
 import android.os.*;
@@ -31,7 +32,7 @@ public class MainActivity extends Activity {
     WebChromeClient.CustomViewCallback videoDone; ValueCallback<Uri[]> upload;
     SiteCache cache; String failedUrl; boolean cacheOnlyOnce;
     BroadcastReceiver smsReceiver, installReceiver; boolean waitingOtp; Runnable otpTimeout;
-    JSONObject pendingUpdate;
+    JSONObject pendingUpdate; int barColor;
     volatile String curUrl = ""; final java.util.List<String> pdfSeen = new java.util.ArrayList<String>();
     LinearLayout col, bar; TextView barTitle, barUrl; String clipBase = ""; Runnable clipPoll; int otpTries;
 
@@ -343,7 +344,7 @@ public class MainActivity extends Activity {
 
     /* ---------- theme ---------- */
     void applyTheme() {
-        int s = Ui.surface(this);
+        int s = barColor != 0 ? barColor : Ui.surface(this);
         web.setBackgroundColor(s);
         veil.setBackgroundColor(s);
         if (splash == null) {
@@ -358,7 +359,8 @@ public class MainActivity extends Activity {
     }
     void lightBars() {
         int f = View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_STABLE;
-        if (!Ui.dark(this) && splash == null) f |= 0x2000 | 0x10; // light status and navigation bar icons
+        boolean darkBars = barColor != 0 ? (Color.red(barColor) + Color.green(barColor) + Color.blue(barColor)) / 3 < 128 : Ui.dark(this);
+        if (!darkBars && splash == null) f |= 0x2000 | 0x10; // light status and navigation bar icons
         getWindow().getDecorView().setSystemUiVisibility(f);
     }
     @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); applyTheme(); }
@@ -367,12 +369,16 @@ public class MainActivity extends Activity {
     void command(Uri u, boolean gesture, WebView v) {
         String what = u.getHost() == null ? "" : u.getHost();
         boolean site = onSite(v.getUrl());
+        if (site && what.equals("bars")) {
+            try { barColor = Color.parseColor(u.getQueryParameter("c")); applyTheme(); } catch (Exception e) { }
+            return;
+        }
+        if (site && what.equals("theme")) { String t = u.getQueryParameter("m"); if ("light".equals(t) || "dark".equals(t) || "auto".equals(t)) { ui().edit().putString("theme", t).apply(); } return; }
         if (what.equals("retry") && gesture) { web.loadUrl(failedUrl != null ? failedUrl : HOME); return; }
         if (what.equals("cached") && gesture) { cacheOnlyOnce = true; web.loadUrl(failedUrl != null ? failedUrl : HOME); return; }
         if (!site) return;
         if (what.equals("otp")) { startOtp(); return; }
         if (!gesture) return;
-        if (what.equals("theme")) { String t = u.getQueryParameter("m"); if ("light".equals(t) || "dark".equals(t) || "auto".equals(t)) { ui().edit().putString("theme", t).apply(); applyTheme(); } return; }
         if (what.equals("zoom")) { ui().edit().putBoolean("zoom", !zoomOn()).apply(); applyZoom(); v.reload(); }
         else if (what.equals("quick")) quickLogin();
         else if (what.equals("forget")) { prefs().edit().clear().apply(); toast("Saved login removed"); loginState(); }

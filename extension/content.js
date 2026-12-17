@@ -27,6 +27,7 @@
     root.dataset.iuxTheme = pref === 'dark' || (pref === 'auto' && sysDark) ? 'dark' : 'light';
     root.dataset.iuxPref = pref;
     if (ui !== false) syncTheme();
+    setTimeout(() => syncBars(), 30);
   };
   window.__iuxTheme = d => { sysDark = !!d; paint(); };
   try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => { if (!window.__iulapp) { sysDark = e.matches; paint(); } }); } catch {}
@@ -37,6 +38,13 @@
     if (window.__iulapp) location.href = 'iulapp://theme?m=' + m;
   };
   paint(false);
+  let lastBar = '';
+  const syncBars = force => {
+    if (!window.__iulapp) return;
+    const c = getComputedStyle(root).getPropertyValue('--sf').trim();
+    if (!c || (c === lastBar && !force)) return;
+    lastBar = c; location.href = 'iulapp://bars?c=' + encodeURIComponent(c);
+  };
 
   let vp = document.querySelector('meta[name=viewport]');
   if (!vp) document.head.append(vp = el('meta', { name: 'viewport' }));
@@ -1512,6 +1520,25 @@
   stackTables();
   document.querySelectorAll('.iux-home section, .iux-note, .mycard, .iux-post, .iux-tile').forEach((n, i) => n.style.setProperty('--i', Math.min(i, 10)));
   new MutationObserver(() => { wrapTables(); stackTables(); findDrawer(); }).observe(document.body, { childList: true, subtree: true });
+
+  // the native bars follow the page's colour, also when the keyboard opens or the phone changes theme
+  ['focusin', 'focusout'].forEach(n => document.addEventListener(n, () => setTimeout(() => syncBars(true), 250)));
+  try { visualViewport.addEventListener('resize', () => setTimeout(() => syncBars(true), 200)); } catch {}
+  addEventListener('pageshow', () => syncBars(true));
+  setTimeout(() => syncBars(true), 300);
+
+  // a thin coloured strip at the very top of the course pages is not part of the content: hide it
+  const killTopBars = () => {
+    if (!/\/lms-ad/.test(path)) return;
+    document.querySelectorAll('body *').forEach(n => {
+      if (n.closest('[class*="iux-"], .modal') || /^(SCRIPT|STYLE|HTML|BODY)$/.test(n.tagName)) return;
+      const cs = getComputedStyle(n);
+      if (!/fixed|absolute|sticky/.test(cs.position) || cs.display === 'none') return;
+      const r = n.getBoundingClientRect();
+      if (r.top <= 2 && r.height > 0 && r.height <= 14 && r.width >= innerWidth * 0.8 && !n.querySelector('input, a, button')) n.style.setProperty('display', 'none', 'important');
+    });
+  };
+  [400, 1500, 4000].forEach(t => setTimeout(killTopBars, t));
 
   // Signals that the page is fully styled and can be shown.
   setTimeout(() => { root.classList.add('iux-ready'); window.__iuxReady = 1; }, 60);
