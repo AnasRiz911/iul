@@ -189,6 +189,7 @@
   setInterval(sweep, 1200);
   window.__iuxBack = () => {
     const m = modalOpen();
+    if (window.__iuxPdfBack?.()) return true;
     if (m) { hideModal(m); return true; }
     if (window.__iuxChatBack?.()) return true;
     if (document.querySelector('.iux-sheet.open')) { sheetClose(); return true; }
@@ -1274,6 +1275,81 @@
   try { chat(); } catch (e) { document.querySelector('.iux-chat')?.remove(); root.classList.remove('iux-chatpage'); }
 
   /* ---------- course PDFs: a full-screen reader and a download button, even where the page hides them ---------- */
+  /* ---------- the course page draws its PDF into #pdf-viewer: read it full screen, or save a copy ---------- */
+  let fsHome = null;
+  const viewerNode = () => document.querySelector('#pdf-viewer');
+  const fsClose = () => {
+    const v = viewerNode();
+    if (!v || !v.classList.contains('iux-fs')) return false;
+    v.classList.remove('iux-fs'); v.style.removeProperty('--z');
+    v.querySelector('.iux-fsbar')?.remove();
+    if (fsHome) { fsHome.replaceWith(v); fsHome = null; }
+    document.documentElement.classList.remove('iux-fsmode');
+    return true;
+  };
+  window.__iuxPdfBack = fsClose;
+  const pageCanvases = () => [...(viewerNode()?.querySelectorAll('canvas') || [])].filter(c => c.width > 20 && c.height > 20);
+  function pdfFromCanvases(cvs) {
+    const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
+    const push = b => { const u = typeof b === 'string' ? enc.encode(b) : b; parts.push(u); len += u.length; };
+    const obj = (n, body) => { offs[n] = len; push(n + ' 0 obj\n'); push(body); push('\nendobj\n'); };
+    const imgs = cvs.map(c => {
+      const t = document.createElement('canvas'); t.width = c.width; t.height = c.height;
+      const g = t.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, t.width, t.height); g.drawImage(c, 0, 0);
+      const bin = atob(t.toDataURL('image/jpeg', 0.92).split(',')[1]), u = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      return { u, w: t.width, h: t.height };
+    });
+    push('%PDF-1.4\n');
+    obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+    obj(2, '<< /Type /Pages /Count ' + imgs.length + ' /Kids [' + imgs.map((_, i) => (3 + 3 * i) + ' 0 R').join(' ') + '] >>');
+    imgs.forEach((im, i) => {
+      const W = (im.w * 0.75).toFixed(2), H = (im.h * 0.75).toFixed(2), pg = 3 + 3 * i, ct = pg + 1, ig = pg + 2, cs = 'q ' + W + ' 0 0 ' + H + ' 0 0 cm /Im0 Do Q';
+      obj(pg, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + W + ' ' + H + '] /Resources << /XObject << /Im0 ' + ig + ' 0 R >> >> /Contents ' + ct + ' 0 R >>');
+      obj(ct, '<< /Length ' + cs.length + ' >>\nstream\n' + cs + '\nendstream');
+      offs[ig] = len; push(ig + ' 0 obj\n');
+      push('<< /Type /XObject /Subtype /Image /Width ' + im.w + ' /Height ' + im.h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + im.u.length + ' >>\nstream\n');
+      push(im.u); push('\nendstream\nendobj\n');
+    });
+    const total = 3 + 3 * imgs.length, xr = len;
+    let x = 'xref\n0 ' + total + '\n0000000000 65535 f \n';
+    for (let i = 1; i < total; i++) x += String(offs[i]).padStart(10, '0') + ' 00000 n \n';
+    push(x + 'trailer\n<< /Size ' + total + ' /Root 1 0 R >>\nstartxref\n' + xr + '\n%%EOF');
+    const out = new Uint8Array(len); let p = 0; parts.forEach(b => { out.set(b, p); p += b.length; });
+    return out;
+  }
+  function saveRenderedPdf(name) {
+    const cv = pageCanvases();
+    if (!cv.length) { toast('The pages are still loading. Try again in a moment.'); return; }
+    toast('Preparing your PDF\u2026');
+    setTimeout(() => {
+      try {
+        const bytes = pdfFromCanvases(cv), file = (name || 'Course notes').replace(/[\\/:*?"<>|]+/g, ' ').trim() + '.pdf';
+        if (window.IulBridge) {
+          let s = ''; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+          window.IulBridge.saveFile(btoa(s), file, 'application/pdf');
+        } else {
+          const a = el('a', { href: URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })), download: file }); document.body.append(a); a.click(); a.remove();
+        }
+      } catch (e) { toast('Could not make the PDF'); }
+    }, 60);
+  }
+  function openViewer(title) {
+    const v = viewerNode();
+    if (!v || v.classList.contains('iux-fs')) return;
+    fsHome = document.createComment('pdf-viewer');
+    v.replaceWith(fsHome); document.body.append(v);
+    v.classList.add('iux-fs'); document.documentElement.classList.add('iux-fsmode');
+    let z = 1;
+    const label = el('span', { className: 'iux-fszoom', textContent: '100%' });
+    const setZ = n => { z = Math.max(1, Math.min(4, n)); v.style.setProperty('--z', z); label.textContent = Math.round(z * 100) + '%'; };
+    const mk = (ic, t, fn, cls) => { const b = el('button', { type: 'button', className: 'iux-iconbtn small ' + (cls || '') }, svg(ic)); b.setAttribute('aria-label', t); b.onclick = fn; return b; };
+    const bar = el('div', { className: 'iux-fsbar' }, mk('back', 'Back', fsClose), el('b', { textContent: title || 'Course PDF' }),
+      mk('close', 'Zoom out', () => setZ(z - 0.5), 'zo'), label, mk('upload', 'Zoom in', () => setZ(z + 0.5), 'zi'), mk('download', 'Download', () => saveRenderedPdf(title), 'on'));
+    bar.querySelector('.zo').replaceChildren(el('b', { textContent: '\u2212' })); bar.querySelector('.zi').replaceChildren(el('b', { textContent: '+' }));
+    v.prepend(bar); v.scrollTop = 0;
+  }
+
   // the app also reports PDF files the page requests, which catches viewers whose address is not written in the page
   const extraPdf = new Map();
   window.__iuxPdf = u => {
@@ -1303,8 +1379,11 @@
     if (unit) (document.documentElement.innerHTML.match(/(?:https?:)?\/\/[^"'\s)<>\\]+\.pdf(?:\?[^"'\s)<>\\]*)?|["'][\w\-.\/%]+\.pdf(?:\?[^"']*)?["']/gi) || []).forEach(m => take(m.replace(/^["']|["']$/g, ''), 'text'));
     const hasFrame = frames.some(n => /pdf|view|doc|file/i.test(n.getAttribute('src') || n.getAttribute('data') || ''));
     extraPdf.forEach((n, u) => found.set(u, n));
-    if (!found.size || !(unit || hasFrame || extraPdf.size)) return;
-    const key = [...found.keys()].join('|'), old = document.querySelector('.iux-pdfcard');
+    const viewer = viewerNode();
+    if (!(found.size && (unit || hasFrame || extraPdf.size)) && !viewer) return;
+    const key = [...found.keys()].join('|') + (viewer ? '|viewer' : ''), old = document.querySelector('.iux-pdfcard');
+    if (old && old.dataset.key === key) return;
+    const docTitle = tc(clean(document.querySelector('.card-title, h4')?.textContent || document.title).replace(/^.*?-\s*/, ''));
     if (old && old.dataset.key === key) return;
     old?.remove();
     const openPdf = (u, n) => { if (window.__iulapp) location.href = 'iulapp://pdf?u=' + encodeURIComponent(u) + '&n=' + encodeURIComponent(n + '.pdf'); else window.open(u, '_blank'); };
@@ -1315,6 +1394,12 @@
     const card = el('section', { className: 'iux-pdfcard' });
     card.dataset.key = key;
     card.append(el('div', { className: 'iux-pdfhead' }, el('i', {}, svg('doc')), el('span', {}, el('b', { textContent: found.size > 1 ? 'Course PDFs' : 'Course PDF' }), el('small', { textContent: 'Read it full screen or keep a copy' }))));
+    if (viewer && !found.size) {
+      const row = el('div', { className: 'iux-pdfrow' }, el('div', { className: 'iux-actions' }, btn('fill', 'fullscreen', 'Full screen', null), btn('tonal', 'download', 'Download', null)));
+      const [fs0, dl0] = row.querySelectorAll('button');
+      fs0.onclick = () => openViewer(docTitle); dl0.onclick = () => saveRenderedPdf(docTitle);
+      card.append(row);
+    }
     [...found].slice(0, 5).forEach(([u, n]) => {
       const row = el('div', { className: 'iux-pdfrow' }, found.size > 1 ? el('b', { textContent: tc(n) }) : null,
         el('div', { className: 'iux-actions' }, btn('fill', 'fullscreen', 'Full screen', null), btn('tonal', 'download', 'Download', null)));
@@ -1322,6 +1407,11 @@
       fs.onclick = () => openPdf(u, n); dl.onclick = () => savePdf(u, n);
       card.append(row);
     });
+    if (viewer && found.size) {
+      const alt2 = btn('tonal wide', 'openin', 'Read it full screen right here', null);
+      alt2.onclick = () => openViewer(docTitle);
+      card.append(alt2);
+    }
     const f0 = frames.find(n => /pdf|view|doc|file/i.test(n.getAttribute('src') || n.getAttribute('data') || ''));
     if (f0 && f0.requestFullscreen) {
       const alt = btn('tonal wide', 'openin', 'Full screen in the page viewer', null);

@@ -34,7 +34,7 @@ Android app · Browser extension · Free and open source
 | **Automatic OTP** | When the portal waits for a code the app fills it in: from the incoming SMS (if Android allows it), or just copy the code from your SMS and come back. It only listens while an OTP box is on screen. |
 | **My Learning, rebuilt** | Subjects, session videos you can play in the app, assignments, announcements and every unit of every subject as clean Material cards. The old side menu now lives in the dock. |
 | **Light, Dark or Auto** | A theme switch in the top bar, remembered between visits, plus a desktop layout with a navigation rail, wide search and a split-screen sign-in. |
-| **PDF reader** | Course PDFs open in a full-screen reader with Back, page counter, zoom, tap-to-hide controls and Download, even when the course page itself blocks full screen or saving. |
+| **PDF reader** | Course PDFs open full screen with Back, zoom and Download, even where the course page blocks it. The app also saves a copy when the page only draws the PDF on screen. |
 | **Any page, with a back bar** | Pages outside the portal get a browser-style bar with Back, the address and a menu (reload, copy, open in browser, share). |
 | **Works on bad networks** | Styles, scripts and fonts are cached on the phone for quick opens, and a friendly offline page retries by itself when you reconnect. |
 | **Updates itself** | New builds appear as soon as they are pushed to GitHub (see [Auto-update](#auto-update)). |

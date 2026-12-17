@@ -24,7 +24,8 @@ import org.json.*;
 
 public class MainActivity extends Activity {
     static final String HOME = "https://iulonline.in/student-ad/";
-    static final int PICK = 1, UNLOCK = 2, SMS = 3;
+    static final int PICK = 1, UNLOCK = 2, SMS = 3, SAVE = 4;
+    byte[] pendingFile;
     static final String OFFLINE_BASE = "https://offline.iul.invalid/";
     WebView web; FrameLayout root; View video, veil, splash; int load; long launched;
     WebChromeClient.CustomViewCallback videoDone; ValueCallback<Uri[]> upload;
@@ -99,6 +100,18 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(false);
         try { WebSettings.class.getMethod("setForceDark", int.class).invoke(s, 0); } catch (Exception e) { } // the site gets its own dark theme
         web.setBackgroundColor(Ui.surface(this));
+        // lets the page hand a PDF it built itself to the app, which asks where to save it
+        web.addJavascriptInterface(new Object() {
+            @JavascriptInterface public void saveFile(String b64, String name, String mime) {
+                if (!onSite(curUrl) || b64 == null || name == null) return;
+                try { pendingFile = Base64.decode(b64, Base64.DEFAULT); } catch (Exception e) { return; }
+                final String n = name.replaceAll("[\\\\/:*?\"<>|]", " "), t = mime == null ? "application/pdf" : mime;
+                runOnUiThread(new Runnable() { public void run() {
+                    Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(t).putExtra(Intent.EXTRA_TITLE, n);
+                    try { startActivityForResult(i, SAVE); } catch (Exception e) { toast("No file manager found to save the file"); pendingFile = null; }
+                } });
+            }
+        }, "IulBridge");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true); // payment pages
 
@@ -708,6 +721,13 @@ public class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int code, int result, Intent data) {
         if (code == UNLOCK && result == RESULT_OK) fill();
+        if (code == SAVE) {
+            if (result == RESULT_OK && data != null && data.getData() != null && pendingFile != null) {
+                try { OutputStream o = getContentResolver().openOutputStream(data.getData()); o.write(pendingFile); o.close(); toast("PDF saved"); }
+                catch (Exception e) { toast("Could not save the PDF"); }
+            }
+            pendingFile = null;
+        }
         if (code == PICK && upload != null) {
             Uri[] files = WebChromeClient.FileChooserParams.parseResult(result, data);
             if (result == RESULT_OK && data != null && data.getClipData() != null) {

@@ -630,3 +630,15 @@ html.iux .iux-notices :is(div,section,tbody,tr,thead):not(.iux-note):not(.iux-no
 html.iux .iux-pdfcard .iux-btn2.tonal{background:rgba(255,255,255,.55);color:var(--ink)!important}
 html.iux[data-iux-theme=dark] .iux-pdfcard .iux-btn2.tonal{background:rgba(255,255,255,.14);color:var(--on-pri-c)!important}
 @media(min-width:821px){.iux-pdfcard{top:88px;margin:8px 0 18px;max-width:760px}}
+
+/* ---- full-screen reader for the course page's own PDF viewer ---- */
+html.iux-fsmode,html.iux-fsmode body{overflow:hidden!important}
+#pdf-viewer.iux-fs{position:fixed!important;inset:0!important;z-index:3100!important;width:100%!important;height:100%!important;max-height:none!important;margin:0!important;padding:76px 0 40px!important;overflow:auto!important;background:var(--sf-hh)!important;-webkit-overflow-scrolling:touch}
+#pdf-viewer.iux-fs canvas{display:block;width:calc(var(--z,1)*100%)!important;max-width:none!important;height:auto!important;margin:0 auto 10px!important;background:#fff;border-radius:0!important}
+#pdf-viewer.iux-fs>div:not(.iux-fsbar){width:calc(var(--z,1)*100%)!important;margin:0 auto}
+.iux-fsbar{position:fixed;top:0;left:0;right:0;z-index:3101;display:flex;align-items:center;gap:6px;padding:8px 10px;background:var(--sf-c);box-shadow:var(--e2)}
+.iux-fsbar>b{flex:1;min-width:0;padding:0 8px;font:600 15px var(--f);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iux-fsbar .iux-iconbtn{background:var(--sf-h)}.iux-fsbar .iux-iconbtn b{font:700 22px/1 var(--f);color:var(--ink)}
+.iux-fszoom{min-width:48px;text-align:center;font:600 13px var(--f);color:var(--ink-2)}
+@media(max-width:380px){.iux-fszoom{display:none}}
+.iux-fsbar .iux-iconbtn.on{background:var(--pri);color:var(--on-pri)}
