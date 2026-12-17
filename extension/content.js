@@ -1066,7 +1066,7 @@
     return found.map((a, idx) => {
       const rt = rootOf(a);
       a.node.setAttribute('data-iux-a', '1');
-      const c = rt.cloneNode(true);
+      let c = rt.cloneNode(true);
       a.node.removeAttribute('data-iux-a');
       c.querySelector('[data-iux-a]')?.remove();
       c.querySelectorAll(STRIP).forEach(x => x.remove());
@@ -1077,7 +1077,22 @@
         const t = clean(x.textContent);
         if (!when && t.length < 40 && DATE.test(t)) { when = t; x.remove(); }
       });
-      return { name: a.name, title, when, html: sani(c, doc.baseURI || location.href), text: clean(c.textContent), img: !!c.querySelector('img'), root: rt };
+      // the site keeps replies inside the question's own card as "date, then text" with no author line
+      const inline = [];
+      if (idx === 0) {
+        const src = c.innerHTML, re = /(^|>)\s*(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2})?)\s*(?=<|$)/g;
+        const hits = [...src.matchAll(re)];
+        if (hits.length) {
+          const frag = h => { const d = document.createElement('div'); d.innerHTML = h; return d; };
+          hits.forEach((h, k) => {
+            const from = h.index + h[0].length, to = hits[k + 1] ? hits[k + 1].index + hits[k + 1][1].length : src.length, node = frag(src.slice(from, to));
+            const text = clean(node.textContent);
+            if (text || node.querySelector('img')) inline.push({ name: 'Classmate', title: '', when: h[2], html: sani(node, doc.baseURI || location.href), text, img: !!node.querySelector('img'), root: rt, inline: true });
+          });
+          c = frag(src.slice(0, hits[0].index + hits[0][1].length));
+        }
+      }
+      return { name: a.name, title, when, html: sani(c, doc.baseURI || location.href), text: clean(c.textContent), img: !!c.querySelector('img'), root: rt, inline };
     }).filter(m => m.text || m.img || m.title);
   }
 
@@ -1088,7 +1103,7 @@
     if (!edBox) return;
     const msgs = extract(document, scope);
     if (!msgs.length) return;
-    const topic = msgs[0], replies = msgs.slice(1);
+    const topic = msgs[0], replies = [...(topic.inline || []), ...msgs.slice(1)];
     let classic = false;
     try { classic = sessionStorage.getItem('iux-classic') === '1'; } catch {}
 
@@ -1098,7 +1113,7 @@
     try {
       const s = JSON.parse(sessionStorage.getItem('iux-sent') || 'null');
       if (s && Date.now() - s.at < 180000) {
-        const hit = [...replies].reverse().find(r => r.text.includes(s.t.slice(0, 40)));
+        const hit = [...replies].reverse().find(r => !r.inline && r.text.includes(s.t.slice(0, 40)));
         if (hit) { me = hit.name.toLowerCase(); try { localStorage.setItem('iux-me', hit.name); } catch {} }
       }
       sessionStorage.removeItem('iux-sent');
@@ -1194,8 +1209,8 @@
     /* bubbles */
     let last = '';
     const bubble = (m, own, sending) => {
-      const cont = last === m.name;
-      last = m.name;
+      const cont = last === m.name + '|' + !!own;
+      last = m.name + '|' + !!own;
       const row = el('div', { className: 'iux-msg ' + (own ? 'out' : 'in') + (cont ? ' cont' : '') + (sending ? ' sending' : '') });
       row.style.setProperty('--h', hue(m.name));
       const b = el('div', { className: 'iux-bubble' });
@@ -1219,7 +1234,9 @@
       row.addEventListener('touchend', () => { if (drag && dx > 56 && !sending) replyTo(m); drag = false; b.style.transform = ''; row.classList.remove('arm'); });
       return row;
     };
-    const isMine = m => !!me && m.name.toLowerCase() === me;
+    let mineTexts = [];
+    try { mineTexts = JSON.parse(localStorage.getItem('iux-mine') || '[]'); } catch {}
+    const isMine = m => (!!me && m.name.toLowerCase() === me) || mineTexts.some(t => t && (m.text === t || m.text.endsWith(t)));
     const toEnd = smooth => scroller.scrollTo({ top: scroller.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
     const add = (m, n) => { const r = bubble(m, isMine(m)); r.style.setProperty('--i', Math.min(n, 8)); thread.append(r); };
     replies.forEach((m, n) => add(m, n));
@@ -1240,7 +1257,7 @@
       if (!go) { toast('Could not find the reply form. Try Classic view.'); return; }
       const html = compose(text);
       setEditor(html);
-      try { sessionStorage.setItem('iux-sent', JSON.stringify({ t: text, at: Date.now() })); } catch {}
+      try { sessionStorage.setItem('iux-sent', JSON.stringify({ t: text, at: Date.now() })); mineTexts = [text, ...mineTexts].slice(0, 40); localStorage.setItem('iux-mine', JSON.stringify(mineTexts)); } catch {}
       thread.querySelector('.iux-empty-chat')?.remove();
       const mine = { name: me ? (replies.find(r => r.name.toLowerCase() === me)?.name || 'You') : 'You', html, text, when: '' };
       const row = bubble(mine, true, true); thread.append(row); toEnd(true);
@@ -1257,7 +1274,7 @@
       try {
         const res = await fetch(location.href, { credentials: 'same-origin', cache: 'no-store' });
         const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
-        const list = extract(doc, doc.querySelector('.content-wrapper') || doc.body).slice(1);
+        const ex = extract(doc, doc.querySelector('.content-wrapper') || doc.body), list = [...(ex[0]?.inline || []), ...ex.slice(1)];
         if (list.length > replies.length) {
           const near = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 160;
           thread.querySelectorAll('.sending, .iux-empty-chat').forEach(n => n.remove());
