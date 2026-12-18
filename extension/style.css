@@ -297,7 +297,7 @@ html.iux .iux-cmp-row textarea:focus{box-shadow:0 0 0 2px var(--pri)!important}
 
 /* ---- sign-in ---- */
 html.iux-auth,html.iux-auth body{overflow:hidden!important;height:100%}
-.iux-auth-screen{position:fixed;inset:0;z-index:3000;display:flex;flex-direction:column;overflow-y:auto;padding:12px 20px 28px;background:var(--sf);color:var(--ink);animation:iux-fade .35s ease}
+.iux-auth-screen{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;overflow-y:auto;padding:12px 20px 28px;background:var(--sf);color:var(--ink);animation:iux-fade .35s ease}
 .iux-auth-bar{display:flex;align-items:center;gap:12px;margin-bottom:16px}
 .iux-brand{display:flex;align-items:center;gap:10px;font:500 34px/1 var(--fs);color:var(--ink);letter-spacing:-.3px}.iux-brand svg{width:38px;height:38px}
 .iux-art-card{display:grid;place-items:center;margin-bottom:22px;border-radius:36px;background:var(--sf-c);overflow:hidden}
@@ -657,3 +657,20 @@ html.iux .iux-notices tbody{padding:0 12px}.iux-notices .iux-note{margin:0 0 4px
 /* the learning pages: no stray coloured strips at the top */
 html.iux-lms,html.iux-lms body{border:0!important;box-shadow:none!important}
 html.iux-lms body::before,html.iux-lms body::after,html.iux-lms .app-content::before,html.iux-lms .content-wrapper::before{content:none!important;display:none!important}
+
+/* sign-in: code step, busy state, escape hatch; dialogs sit above the sign-in screen */
+.iux-auth-off{display:none!important}
+.iux-go.busy{animation:iux-spin .9s linear infinite;background:var(--pri)!important;color:var(--on-pri)!important;opacity:.85;pointer-events:none}
+.iux-help{align-self:center;margin-top:8px}
+.iux-auth-return{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));z-index:3000;transform:translateX(-50%);padding:14px 24px;border:0;border-radius:24px;background:var(--pri);color:var(--on-pri);font:600 15px var(--f);box-shadow:var(--e3)}
+.iux-otpstep .iux-field:not(.iux-otp-field),.iux-otpstep .iux-capbar,.iux-otpstep .iux-pill-main,.iux-otpstep .iux-or,.iux-otpstep .iux-text-btn:not(.iux-help),.iux-otpstep .iux-art-card{display:none!important}
+.iux-otpstep .iux-auth-title{margin-top:24px}
+html.iux .modal,html.iux .swal2-container,html.iux .swal-overlay{z-index:2100!important}html.iux .modal-backdrop{z-index:2090!important}
+/* site pop-up messages (sweetalert style) */
+html.iux .swal2-popup,html.iux .swal-modal{border-radius:28px!important;background:var(--sf-h)!important;color:var(--ink)!important}
+html.iux .swal2-title,html.iux .swal2-html-container,html.iux .swal2-content,html.iux .swal-title,html.iux .swal-text{color:var(--ink)!important}
+html.iux .swal2-styled,html.iux .swal-button{border-radius:24px!important;min-height:44px;background:var(--pri)!important;color:var(--on-pri)!important}
+/* disabled and counting-down buttons stay readable */
+html.iux .btn[disabled],html.iux .btn.disabled,html.iux button:disabled.btn{opacity:1!important;background:var(--sf-hh)!important;color:var(--ink-2)!important}
+html.iux .modal-content{color:var(--ink)}
+html.iux[data-iux-theme=dark] .modal iframe,html.iux[data-iux-theme=dark] .modal embed,html.iux[data-iux-theme=dark] .modal object{background:#fff;border-radius:16px;color-scheme:light}

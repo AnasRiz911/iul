@@ -160,6 +160,21 @@
     queueMicrotask(syncTheme); return g;
   };
 
+  /* ---------- readable text in site dialogs, buttons and alerts, whatever colours the site gives them ---------- */
+  const rgbOf = s => { const m = /rgba?\(([^)]+)\)/.exec(s || ''); if (!m) return null; const p = m[1].split(',').map(parseFloat); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
+  const lumOf = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
+  const bgBehind = n => { for (let e = n; e && e !== document.documentElement; e = e.parentElement) { const c = rgbOf(getComputedStyle(e).backgroundColor); if (c && c.a > 0.5) return c; } return rgbOf(getComputedStyle(document.body).backgroundColor) || { r: 255, g: 255, b: 255 }; };
+  const contrast = (a, b) => { const x = lumOf(a), y = lumOf(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  let fixTimer = 0;
+  function fixContrast() {
+    document.querySelectorAll('.modal *, .swal2-popup *, .swal-modal *, [role=dialog] *, .btn, .badge, .alert, .toast, .toast *').forEach(n => {
+      if (n.closest('[class*="iux-"]') || !n.firstChild || ![...n.childNodes].some(c => c.nodeType === 3 && c.textContent.trim())) return;
+      const fg = rgbOf(getComputedStyle(n).color), bg = bgBehind(n);
+      if (fg && contrast(fg, bg) < 3) n.style.setProperty('color', lumOf(bg) > 0.4 ? '#161c19' : '#e8eeea', 'important');
+    });
+  }
+  const queueFix = () => { clearTimeout(fixTimer); fixTimer = setTimeout(fixContrast, 250); };
+
   /* ---------- press ripple ---------- */
   const RIPPLE = '.iux-btn,.iux-tile,.iux-note,.iux-row,.iux-chips button,.iux-doc,.iux-pdf,.iux-find,.iux-send,.iux-iconbtn,.iux-pill-main,.iux-quick button,.iux-drawer a,.iux-li,.iux-x,.btn';
   document.addEventListener('pointerdown', e => {
@@ -312,6 +327,11 @@
     const go = el('button', { type: 'button', className: 'iux-go' }, svg('fwd'));
     go.setAttribute('aria-label', 'Sign in');
     go.onclick = () => { if (submit) submit.click(); else form.requestSubmit?.(); };
+    let sentAt = 0, clickAt = 0;
+    const spin = () => { go.classList.add('busy'); setTimeout(() => go.classList.remove('busy'), 15000); };
+    // one tap or one Enter sends the code once; repeats within 15 seconds are ignored
+    if (submit) submit.addEventListener('click', e => { const n = Date.now(); if (n - sentAt < 15000) { e.preventDefault(); e.stopImmediatePropagation(); return; } sentAt = n; clickAt = n; spin(); }, true);
+    form.addEventListener('submit', e => { const n = Date.now(); if (n - clickAt < 1500) return; if (n - sentAt < 15000) { e.preventDefault(); e.stopImmediatePropagation(); return; } sentAt = n; spin(); }, true);
     last.append(go);
     if (code) code.setAttribute('inputmode', 'text');
 
@@ -355,6 +375,34 @@
     slot.append(form);
     form.classList.add('iux-form');
     window.__iuxLoginReady = 1;
+    const help = el('button', { type: 'button', className: 'iux-text-btn iux-help', textContent: 'Stuck? Show the original page' });
+    const back2 = el('button', { type: 'button', className: 'iux-auth-return', textContent: 'Back to the new sign-in' });
+    const setOff = on => { screen.classList.toggle('iux-auth-off', on); root.classList.toggle('iux-auth', !on); back2.style.display = on ? '' : 'none'; };
+    help.onclick = () => setOff(true); back2.onclick = () => setOff(false); back2.style.display = 'none';
+    screen.append(help); document.body.append(back2);
+    // when the site moves on to its code step, show it instead of leaving the sign-in screen frozen on top
+    setInterval(() => {
+      if (!document.body.contains(screen) || screen.classList.contains('iux-auth-off')) return;
+      const f = otpFields(), box = digitBoxes();
+      if (!f.length && !box.length) return;
+      const inside = f[0] ? screen.contains(f[0]) : screen.contains(box[0]);
+      if (!inside) { setOff(true); return; }
+      if (screen.classList.contains('iux-otpstep')) return;
+      sentAt = 0; screen.classList.add('iux-otpstep');
+      screen.querySelector('.iux-auth-title').textContent = 'Enter the code';
+      const input = f[0] || box[0];
+      let w = input.closest('.iux-field');
+      if (!w) { w = el('div', { className: 'iux-field' }); input.before(w); w.append(el('span', { className: 'iux-lead' }, svg('key')), input); }
+      w.classList.add('iux-otp-field');
+      const ok = el('button', { type: 'button', className: 'iux-go' }, svg('fwd'));
+      ok.setAttribute('aria-label', 'Verify');
+      ok.onclick = () => {
+        const vb = [...form.querySelectorAll('button, input[type=submit], input[type=button]')].find(b => /verify|confirm|submit|proceed|continue|login|sign/i.test(b.textContent + ' ' + (b.value || '')) && !/resend|send.?otp|get.?otp/i.test(b.textContent + ' ' + (b.value || '')));
+        if (vb) vb.click(); else form.requestSubmit?.();
+      };
+      if (f[0] && !w.querySelector('.iux-go')) w.append(ok);
+      input.focus(); setTimeout(() => w.scrollIntoView({ block: 'center', behavior: 'smooth' }), 100);
+    }, 800);
   }
   const pwField = document.querySelector('input[name=stu_password]') || document.querySelector('input[type=password]');
   if (pwField) setupLogin(pwField);
@@ -1536,7 +1584,9 @@
   wrapTables();
   stackTables();
   document.querySelectorAll('.iux-home section, .iux-note, .mycard, .iux-post, .iux-tile').forEach((n, i) => n.style.setProperty('--i', Math.min(i, 10)));
-  new MutationObserver(() => { wrapTables(); stackTables(); findDrawer(); }).observe(document.body, { childList: true, subtree: true });
+  new MutationObserver(() => { wrapTables(); stackTables(); findDrawer(); queueFix(); }).observe(document.body, { childList: true, subtree: true });
+  new MutationObserver(queueFix).observe(document.body, { attributes: true, subtree: true, attributeFilter: ['class', 'style', 'disabled'] });
+  setInterval(fixContrast, 1000);
 
   // the native bars follow the page's colour, also when the keyboard opens or the phone changes theme
   ['focusin', 'focusout'].forEach(n => document.addEventListener(n, () => setTimeout(() => syncBars(true), 250)));
