@@ -385,22 +385,32 @@
     // the portal explains failures ("wrong captcha", "invalid password"...) in its own page, which my screen covers: show that text
     const msg = el('div', { className: 'iux-auth-msg', role: 'alert' });
     msg.style.display = 'none'; slot.before(msg);
-    const BAD = /invalid|incorrect|wrong|failed|expired|not (found|match|valid|registered)|try again|blocked|locked|too many|mismatch|required/i;
-    const seen = new Set();
+    // only real failure wording; words like "required" appear in ordinary hints and must not trigger this
+    const BAD = /invalid|incorrect|wrong|failed|expired|does not match|doesn.t match|mismatch|not registered|not found|try again|blocked|locked|too many/i;
+    const MINE = '.iux-auth-msg, .iux-auth-bar, .iux-art-card, .iux-auth-title, .iux-pill-main, .iux-legal, .iux-help, .iux-or, .iux-text-btn, .iux-snack, .iux-otp';
+    const ERRSEL = '.alert-danger, .text-danger, .error, .errors, .invalid-feedback, .help-block, [role=alert], [class*=error]';
+    // an element counts as visible if nothing hides it except my own "iux-gone" wrappers
+    const reallyVisible = n => {
+      for (let e = n; e && e !== document.documentElement; e = e.parentElement) {
+        const cs = getComputedStyle(e);
+        if (cs.display === 'none') return e.classList.contains('iux-gone') || !!e.closest('.iux-gone');
+        if (cs.visibility === 'hidden') return false;
+      }
+      return true;
+    };
+    const keep = text => { try { sessionStorage.setItem('iux-authmsg', JSON.stringify({ text, at: Date.now() })); } catch {} };
+    const recall = () => { try { const o = JSON.parse(sessionStorage.getItem('iux-authmsg') || 'null'); return o && Date.now() - o.at < 30000 ? o.text : ''; } catch { return ''; } };
     const showMsg = () => {
       const found = [];
-      document.querySelectorAll('.alert, .alert-danger, .text-danger, .error, .errors, .invalid-feedback, .help-block, [role=alert], [class*=error], [class*=msg], p, span, div, li, font').forEach(n => {
-        if (n.closest('.iux-auth-screen, .iux-snack, .iux-otp, script, style') || n.children.length > 1) return;
+      document.querySelectorAll(ERRSEL + ', p, span, div, li, font, small, label').forEach(n => {
+        if (n.closest(MINE) || n.closest('script, style') || n.children.length > 1) return;
         const t = clean(n.textContent);
-        if (t.length < 6 || t.length > 160 || !BAD.test(t)) return;
-        const cs = getComputedStyle(n);
-        if (cs.display === 'none' || cs.visibility === 'hidden') return;
-        if (n.matches('.alert, .alert-danger, .text-danger, .error, .errors, .invalid-feedback, .help-block, [role=alert], [class*=error]') || /rgb\((2[0-5]\d|1[6-9]\d), ?\d{1,2}, ?\d{1,2}\)/.test(cs.color)) found.push(t);
+        if (t.length < 6 || t.length > 160 || !BAD.test(t) || !reallyVisible(n)) return;
+        if (n.matches(ERRSEL) || /rgb\((2[0-5]\d|1[6-9]\d), ?\d{1,2}, ?\d{1,2}\)/.test(getComputedStyle(n).color)) found.push(t);
       });
       const text = [...new Set(found)].slice(0, 2).join(' \u00B7 ');
-      if (text && !seen.has(text)) { seen.add(text); try { sessionStorage.setItem('iux-authmsg', text); } catch {} }
-      let last = ''; try { last = sessionStorage.getItem('iux-authmsg') || ''; } catch {}
-      const show = text || last;
+      if (text) keep(text);
+      const show = text || recall();
       if (show) { msg.textContent = show; msg.style.display = ''; } else msg.style.display = 'none';
     };
     showMsg(); setInterval(showMsg, 900);

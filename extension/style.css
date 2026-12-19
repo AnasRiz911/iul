@@ -677,3 +677,5 @@ html.iux[data-iux-theme=dark] .modal iframe,html.iux[data-iux-theme=dark] .modal
 
 .iux-auth-msg{margin:0 0 12px;padding:14px 18px;border-radius:20px;background:var(--err-c);color:#410002;font:500 14px/1.45 var(--f);animation:iux-in .45s var(--spring) both}
 html.iux[data-iux-theme=dark] .iux-auth-msg{color:#FFDAD6}
+@media(min-width:821px){html.iux.iux-portal .content-wrapper,html.iux.iux-portal .content-body,html.iux.iux-portal .app-content{box-sizing:border-box!important}}
+.iux-btn2,.iux-chip,.iux-pdfcard,.iux-course,.iux-arow,.iux-new,.iux-unit,.iux-sec,.iux-lms-hero,.iux-vcard{box-sizing:border-box}
