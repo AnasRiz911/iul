@@ -674,3 +674,6 @@ html.iux .swal2-styled,html.iux .swal-button{border-radius:24px!important;min-he
 html.iux .btn[disabled],html.iux .btn.disabled,html.iux button:disabled.btn{opacity:1!important;background:var(--sf-hh)!important;color:var(--ink-2)!important}
 html.iux .modal-content{color:var(--ink)}
 html.iux[data-iux-theme=dark] .modal iframe,html.iux[data-iux-theme=dark] .modal embed,html.iux[data-iux-theme=dark] .modal object{background:#fff;border-radius:16px;color-scheme:light}
+
+.iux-auth-msg{margin:0 0 12px;padding:14px 18px;border-radius:20px;background:var(--err-c);color:#410002;font:500 14px/1.45 var(--f);animation:iux-in .45s var(--spring) both}
+html.iux[data-iux-theme=dark] .iux-auth-msg{color:#FFDAD6}

@@ -328,10 +328,12 @@
     go.setAttribute('aria-label', 'Sign in');
     go.onclick = () => { if (submit) submit.click(); else form.requestSubmit?.(); };
     let sentAt = 0, clickAt = 0;
-    const spin = () => { go.classList.add('busy'); setTimeout(() => go.classList.remove('busy'), 15000); };
-    // one tap or one Enter sends the code once; repeats within 15 seconds are ignored
-    if (submit) submit.addEventListener('click', e => { const n = Date.now(); if (n - sentAt < 15000) { e.preventDefault(); e.stopImmediatePropagation(); return; } sentAt = n; clickAt = n; spin(); }, true);
-    form.addEventListener('submit', e => { const n = Date.now(); if (n - clickAt < 1500) return; if (n - sentAt < 15000) { e.preventDefault(); e.stopImmediatePropagation(); return; } sentAt = n; spin(); }, true);
+    const LOCK = 5000;
+    const release = () => { sentAt = 0; go.classList.remove('busy'); };
+    const spin = () => { go.classList.add('busy'); setTimeout(release, LOCK); try { window.jQuery?.(document).one('ajaxComplete', () => setTimeout(release, 400)); } catch {} };
+    // one tap or one Enter sends the code once; repeats within a few seconds are ignored
+    if (submit) submit.addEventListener('click', e => { const n = Date.now(); if (n - sentAt < LOCK) { e.preventDefault(); e.stopImmediatePropagation(); return; } sentAt = n; clickAt = n; spin(); }, true);
+    form.addEventListener('submit', e => { const n = Date.now(); if (n - clickAt < 1500) return; if (n - sentAt < LOCK) { e.preventDefault(); e.stopImmediatePropagation(); return; } sentAt = n; spin(); }, true);
     last.append(go);
     if (code) code.setAttribute('inputmode', 'text');
 
@@ -380,6 +382,28 @@
     const setOff = on => { screen.classList.toggle('iux-auth-off', on); root.classList.toggle('iux-auth', !on); back2.style.display = on ? '' : 'none'; };
     help.onclick = () => setOff(true); back2.onclick = () => setOff(false); back2.style.display = 'none';
     screen.append(help); document.body.append(back2);
+    // the portal explains failures ("wrong captcha", "invalid password"...) in its own page, which my screen covers: show that text
+    const msg = el('div', { className: 'iux-auth-msg', role: 'alert' });
+    msg.style.display = 'none'; slot.before(msg);
+    const BAD = /invalid|incorrect|wrong|failed|expired|not (found|match|valid|registered)|try again|blocked|locked|too many|mismatch|required/i;
+    const seen = new Set();
+    const showMsg = () => {
+      const found = [];
+      document.querySelectorAll('.alert, .alert-danger, .text-danger, .error, .errors, .invalid-feedback, .help-block, [role=alert], [class*=error], [class*=msg], p, span, div, li, font').forEach(n => {
+        if (n.closest('.iux-auth-screen, .iux-snack, .iux-otp, script, style') || n.children.length > 1) return;
+        const t = clean(n.textContent);
+        if (t.length < 6 || t.length > 160 || !BAD.test(t)) return;
+        const cs = getComputedStyle(n);
+        if (cs.display === 'none' || cs.visibility === 'hidden') return;
+        if (n.matches('.alert, .alert-danger, .text-danger, .error, .errors, .invalid-feedback, .help-block, [role=alert], [class*=error]') || /rgb\((2[0-5]\d|1[6-9]\d), ?\d{1,2}, ?\d{1,2}\)/.test(cs.color)) found.push(t);
+      });
+      const text = [...new Set(found)].slice(0, 2).join(' \u00B7 ');
+      if (text && !seen.has(text)) { seen.add(text); try { sessionStorage.setItem('iux-authmsg', text); } catch {} }
+      let last = ''; try { last = sessionStorage.getItem('iux-authmsg') || ''; } catch {}
+      const show = text || last;
+      if (show) { msg.textContent = show; msg.style.display = ''; } else msg.style.display = 'none';
+    };
+    showMsg(); setInterval(showMsg, 900);
     // when the site moves on to its code step, show it instead of leaving the sign-in screen frozen on top
     setInterval(() => {
       if (!document.body.contains(screen) || screen.classList.contains('iux-auth-off')) return;

@@ -186,6 +186,31 @@ public class MainActivity extends Activity {
 
         web.setWebChromeClient(new WebChromeClient() {
             @Override public void onProgressChanged(WebView v, int progress) { if (progress >= 50) inject(v); }
+            @Override public boolean onConsoleMessage(ConsoleMessage c) {
+                android.util.Log.w("IULJS", c.messageLevel() + ": " + c.message() + " @" + c.sourceId() + ":" + c.lineNumber());
+                return true;
+            }
+            String who(String url) { try { return "Message from " + Uri.parse(url).getHost(); } catch (Exception e) { return "Message"; } }
+            @Override public boolean onJsAlert(WebView v, String url, String message, final JsResult r) {
+                if (isFinishing()) { r.cancel(); return true; }
+                Dialog d = Ui.dialog(MainActivity.this, who(url), message, null, "OK", new Runnable() { public void run() { r.confirm(); } }, null, null);
+                d.setOnCancelListener(new DialogInterface.OnCancelListener() { public void onCancel(DialogInterface x) { r.confirm(); } });
+                return true;
+            }
+            @Override public boolean onJsConfirm(WebView v, String url, String message, final JsResult r) {
+                if (isFinishing()) { r.cancel(); return true; }
+                Dialog d = Ui.dialog(MainActivity.this, who(url), message, null, "OK", new Runnable() { public void run() { r.confirm(); } }, "Cancel", new Runnable() { public void run() { r.cancel(); } });
+                d.setOnCancelListener(new DialogInterface.OnCancelListener() { public void onCancel(DialogInterface x) { r.cancel(); } });
+                return true;
+            }
+            @Override public boolean onJsPrompt(WebView v, String url, String message, String def, final JsPromptResult r) {
+                if (isFinishing()) { r.cancel(); return true; }
+                final EditText e = field("", false);
+                e.setText(def);
+                Dialog d = Ui.dialog(MainActivity.this, who(url), message, e, "OK", new Runnable() { public void run() { r.confirm(e.getText().toString()); } }, "Cancel", new Runnable() { public void run() { r.cancel(); } });
+                d.setOnCancelListener(new DialogInterface.OnCancelListener() { public void onCancel(DialogInterface x) { r.cancel(); } });
+                return true;
+            }
             @Override public void onReceivedTitle(WebView v, String t) { if (barTitle != null && t != null && !onSite(v.getUrl())) barTitle.setText(t); }
             @Override public android.graphics.Bitmap getDefaultVideoPoster() {
                 android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(320, 180, android.graphics.Bitmap.Config.RGB_565);
@@ -574,7 +599,7 @@ public class MainActivity extends Activity {
             android.content.pm.PackageInfo p = getPackageManager().getPackageInfo(getPackageName(), 0);
             android.content.pm.ApplicationInfo ai = getPackageManager().getApplicationInfo(getPackageName(), PackageManager.GET_META_DATA);
             return new JSONObject().put("name", p.versionName).put("code", p.versionCode)
-                .put("build", ai.metaData.get("iul.build")).put("commit", ai.metaData.getString("iul.commit")).toString();
+                .put("build", ai.metaData.get("iul.build")).put("commit", String.valueOf(ai.metaData.get("iul.commit")).replace("sha-", "")).toString();
         } catch (Exception e) { return "{}"; }
     }
 
