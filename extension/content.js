@@ -226,7 +226,7 @@
   });
 
   const path = location.pathname;
-  const hasLogin = !!document.querySelector('input[type=password]');
+  const hasLogin = !!document.querySelector('input[type=password]') && !/change-password|update-password/.test(location.pathname);
   const portal = /^\/(student-ad|lms-ad)/.test(path) && !hasLogin;
   const lms = /^\/lms-ad/.test(path);
   const fileName = src => decodeURIComponent(src.split('?')[0].split('/').pop()).replace(/\.pdf$/i, '').replace(/[_]+/g, ' ');
@@ -438,7 +438,7 @@
       input.focus(); setTimeout(() => w.scrollIntoView({ block: 'center', behavior: 'smooth' }), 100);
     }, 800);
   }
-  const pwField = document.querySelector('input[name=stu_password]') || document.querySelector('input[type=password]');
+  const pwField = hasLogin && (document.querySelector('input[name=stu_password]') || document.querySelector('input[type=password]'));
   if (pwField) setupLogin(pwField);
 
   /* ---------- search index and assignments ---------- */
@@ -1543,7 +1543,7 @@
       f.closest('.card')?.classList.add('iux-flat');
       f.querySelectorAll('input[type=text]').forEach(i => { if (!i.placeholder) i.placeholder = clean([...(i.labels || [])].map(l => l.textContent).join(' ')) || 'Title'; });
       f.querySelectorAll('[type=submit], button:not([type=button])').forEach(b => b.classList.add('iux-send-pill'));
-      if (!f.querySelector('.iux-cform-head')) f.prepend(el('div', { className: 'iux-cform-head' }, svg('edit'), el('span', { textContent: 'Write something helpful for your classmates' })));
+      if (!f.querySelector('.iux-cform-head')) f.prepend(el('div', { className: 'iux-cform-head' }, svg('edit'), el('span', { textContent: lms ? 'Your notes stay on this unit' : 'Write something helpful for your classmates' })));
     }
   }
 
@@ -1599,6 +1599,52 @@
     };
     try { const q = sessionStorage.getItem('iux-nq'); if (q) { search.value = q; search.oninput(); } } catch {}
   }
+
+
+  /* ---------- polish: leftovers from the old site design on portal pages ---------- */
+  function polishPortal() {
+    const ours = n => { const c = n.closest('.iux-gone, .iux-head, [class*="iux-"]'); return !!c && c !== document.documentElement && c !== document.body; };
+    const area = document.querySelector('.content-wrapper') || document.querySelector('.content-body') || document.body;
+    // old letterhead (logos, "UGC Entitled Online Program", "Center for Distance & Online Education")
+    area.querySelectorAll('.logo-header, div[style*="color:green"][style*="font-size:1.7em"]').forEach(n => n.classList.add('iux-gone'));
+    area.querySelectorAll('table, div, p, center').forEach(n => {
+      if (ours(n)) return;
+      const t = clean(n.textContent);
+      if (t.length < 90 && /^(UGC Entitled Online Programs?\s*)?Center for Distance (&|and) Online Education$/i.test(t) && n.querySelectorAll('input, button, form').length === 0) n.classList.add('iux-gone');
+    });
+    // the page already has a title bar: drop a repeated page heading
+    const head = document.querySelector('.iux-head b');
+    const words = x => new Set((clean(x).toLowerCase().match(/[a-z]{3,}/g) || []).map(w => w.replace(/s$/, '')));
+    if (head) {
+      const tw = words(head.textContent);
+      const first = [...area.querySelectorAll('h1, h2, h3, h4, h5, h6')].find(h => !ours(h) && !h.closest('.modal, .card-header') && clean(h.textContent));
+      if (first && tw.size) {
+        const hw = words(first.textContent);
+        const sub = (a, b) => [...a].every(w => b.has(w));
+        const body1 = [...area.querySelectorAll('.card, table, form')].find(n => !ours(n) && !n.closest('.menu, aside'));
+        const before = !body1 || !!(first.compareDocumentPosition(body1) & Node.DOCUMENT_POSITION_FOLLOWING);
+        if (hw.size && hw.size <= 6 && before && (sub(hw, tw) || sub(tw, hw))) first.classList.add('iux-gone');
+      }
+    }
+    // plain pages without a content wrapper (ID card, fee receipt print)
+    if (!document.querySelector('.content-wrapper')) {
+      const card = document.querySelector('body > .card');
+      if (card) { card.classList.add('iux-idcard'); document.body.classList.add('iux-plain'); }
+      const box = document.querySelector('.BigBox');
+      if (box) {
+        document.body.classList.add('iux-plain');
+        const wrap = el('div', { className: 'iux-receipt' });
+        box.before(wrap); wrap.append(box);
+        const fit = () => { box.style.zoom = ''; const w = box.scrollWidth, avail = wrap.clientWidth; if (w > avail && avail > 0) box.style.zoom = (avail / w).toFixed(3); };
+        fit(); addEventListener('resize', fit); setTimeout(fit, 400);
+      }
+      if (document.querySelector('.success-card')) document.body.classList.add('iux-plain');
+    }
+    // undertaking dialog: lock page scroll while it is open
+    const over = document.querySelector('.undertaking-overlay');
+    if (over) new MutationObserver(() => document.body.classList.toggle('iux-noscroll', getComputedStyle(over).display !== 'none')).observe(over, { attributes: true, attributeFilter: ['style', 'class'] });
+  }
+  if (portal) { try { polishPortal(); } catch {} }
 
   /* simple data tables become one card per row */
   function stackTables() {

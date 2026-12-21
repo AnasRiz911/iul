@@ -679,3 +679,218 @@ html.iux[data-iux-theme=dark] .modal iframe,html.iux[data-iux-theme=dark] .modal
 html.iux[data-iux-theme=dark] .iux-auth-msg{color:#FFDAD6}
 @media(min-width:821px){html.iux.iux-portal .content-wrapper,html.iux.iux-portal .content-body,html.iux.iux-portal .app-content{box-sizing:border-box!important}}
 .iux-btn2,.iux-chip,.iux-pdfcard,.iux-course,.iux-arow,.iux-new,.iux-unit,.iux-sec,.iux-lms-hero,.iux-vcard{box-sizing:border-box}
+
+/* ================= consistency pass: pages that still looked like the old site ================= */
+/* template gear, flashing links, black outlines the site puts on buttons */
+html.iux .template-customizer-open-btn,html.iux .template-customizer,html.iux .layout-overlay{display:none!important}
+html.iux .blink{animation:none!important;color:var(--pri)!important;font-weight:600}
+html.iux .btn[style*="border"]{border:0!important}
+html.iux .content-wrapper :is(p,div):has(>.btn+.btn),html.iux .content-wrapper p:has(>.btn){display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+html.iux .content-wrapper p[align=right]{justify-content:flex-end}
+html.iux .content-wrapper h4[align=center],html.iux .content-wrapper .fw-bold.py-3{margin:0!important;padding:8px 0!important;font-size:20px!important;color:var(--ink)!important}
+html.iux .content-wrapper h4 img{width:40px!important;vertical-align:middle;margin-right:8px}
+html.iux .iux-gone{display:none!important}
+
+/* table cards: one surface, one text colour, a label column that never wraps per letter */
+html.iux.iux-portal table.iux-stack{--bs-table-bg:transparent;--bs-table-accent-bg:transparent;--bs-table-striped-bg:transparent;--bs-table-striped-color:var(--ink);--bs-table-color:var(--ink)}
+html.iux.iux-portal table.iux-stack :is(tr,td,th){background:transparent!important;box-shadow:none!important;color:var(--ink)!important}
+html.iux.iux-portal table.iux-stack tr{background:var(--sf-l)!important;padding:10px 6px}
+html.iux.iux-portal .card table.iux-stack tr{background:var(--sf-c)!important}
+html.iux.iux-portal table.iux-stack td{display:grid;grid-template-columns:minmax(76px,32%) minmax(0,1fr);align-items:baseline;gap:4px 14px;text-align:left;font-size:15px}
+html.iux.iux-portal table.iux-stack td::before{font-size:12px;font-weight:600;color:var(--ink-2);word-break:normal;overflow-wrap:normal}
+html.iux.iux-portal table.iux-stack td:empty{display:none}
+html.iux.iux-portal table.iux-stack td:not([data-label=""]):first-child{font-weight:600}
+html.iux.iux-portal table.iux-stack td .btn{justify-self:start}
+html.iux.iux-portal table.iux-stack td a:not(.btn){font-weight:600;text-decoration:none}
+html.iux table.iux-stack tbody:empty::after{content:"Nothing here yet";display:block;padding:14px 18px;border-radius:20px;background:var(--sf-c);color:var(--ink-2);font:500 14px var(--f)}
+html.iux .card-datatable,html.iux .table-responsive{border-radius:24px}
+html.iux .dataTables_wrapper .dataTables_filter input,html.iux .dataTables_wrapper .dataTables_length select{min-height:44px;border-radius:22px!important;margin:4px 0}
+html.iux .dataTables_wrapper :is(.dataTables_info,.dataTables_length,.dataTables_filter){color:var(--ink-2);font-size:13px}
+
+/* fields: floating-label forms look like the rest of the app */
+html.iux .form-floating-outline>label{color:var(--ink-2)!important;font-size:13px!important;font-weight:500}
+html.iux .form-floating-outline>label::after{background:var(--sf-l)!important;border-radius:4px}
+html.iux .card .form-floating-outline>label::after{background:var(--sf-l)!important}
+html.iux :is(input,select,textarea)[readonly],html.iux :is(input,select,textarea):disabled{background:var(--sf-c)!important;color:var(--ink)!important;opacity:.85}
+html.iux .form-check-input{width:22px;height:22px;border-radius:8px;border:2px solid var(--outline);background-color:transparent}
+html.iux .form-check-input:checked{background-color:var(--pri)!important;border-color:var(--pri)!important}
+html.iux .form-password-toggle .input-group-text,html.iux .input-group-merge .input-group-text{background:transparent!important;border:0!important;color:var(--ink-2)}
+html.iux .input-group{flex-wrap:nowrap;align-items:center}
+html.iux .select2-container--default .select2-selection--single,html.iux .select2-container--default .select2-selection--multiple{min-height:56px;border-radius:16px;border:1px solid var(--outline);background:transparent;display:flex;align-items:center}
+html.iux .select2-container--default .select2-selection__rendered{color:var(--ink)!important}
+html.iux .select2-dropdown{border-radius:20px;border:0;background:var(--sf-c);box-shadow:var(--e2);overflow:hidden;color:var(--ink)}
+html.iux .select2-results__option--highlighted{background:var(--pri-c)!important;color:var(--on-pri-c)!important}
+
+/* dialogs: undertaking and PDF notice */
+html.iux .undertaking-overlay{background:var(--scrim)!important;padding:12px}
+html.iux .undertaking-modal{background:var(--sf-c)!important;color:var(--ink);border-radius:28px!important;box-shadow:var(--e3)!important;padding:22px 22px 18px!important;width:100%!important;max-width:640px!important}
+html.iux .undertaking-header h2{font:600 22px var(--f)!important;color:var(--ink)}
+html.iux .undertaking-body{color:var(--ink)!important;font-size:15px!important;line-height:1.55;max-height:55vh}
+html.iux .undertaking-body *{color:inherit}
+html.iux .undertaking-footer{gap:12px}
+html.iux .undertaking-footer button{min-height:44px;border-radius:22px!important;padding:0 20px!important;font:600 14px var(--f)}
+html.iux .btn-accept{background:var(--pri)!important;color:var(--on-pri)!important}
+html.iux .btn-accept:disabled{background:var(--sf-hh)!important;color:var(--outline)!important}
+html.iux .btn-cancel{background:var(--sec-c)!important;color:var(--on-sec-c)!important}
+html.iux .accept-row label{margin:0;color:var(--ink)}
+html.iux body.iux-noscroll{overflow:hidden}
+html.iux #pdfModal .modal-header{padding:12px 16px!important;border:0!important;background:transparent!important}
+html.iux #pdfModal .modal-body{padding:0 12px 12px!important}
+html.iux #pdfModal iframe{width:100%;height:70vh;border:0;border-radius:20px;background:#fff}
+html.iux #pdfModal #closeBtn{float:none!important;margin-left:auto;display:block;min-width:96px;color:var(--on-pri)!important}
+html.iux #pdfModal #closeBtn:disabled{background:var(--sf-hh)!important;color:var(--ink-2)!important;opacity:1}
+
+/* calendar */
+html.iux .fc{font-family:var(--f);color:var(--ink)}
+html.iux .fc .fc-toolbar{flex-wrap:wrap;gap:8px}
+html.iux .fc .fc-toolbar-title{font:600 20px var(--f)!important}
+html.iux .fc .fc-button{background:var(--sec-c)!important;border:0!important;color:var(--on-sec-c)!important;border-radius:20px!important;min-height:40px;text-transform:capitalize;box-shadow:none!important}
+html.iux .fc .fc-button-group{gap:4px}html.iux .fc .fc-button-group>.fc-button{border-radius:20px!important}
+html.iux .fc .fc-button-active,html.iux .fc .fc-button:active{background:var(--pri)!important;color:var(--on-pri)!important}
+html.iux .fc :is(.fc-scrollgrid,.fc-theme-standard td,.fc-theme-standard th){border-color:var(--line)!important}
+html.iux .fc .fc-col-header-cell{background:var(--sf-c)!important}
+html.iux .fc .fc-col-header-cell-cushion,html.iux .fc .fc-daygrid-day-number{color:var(--ink)!important;text-decoration:none}
+html.iux .fc .fc-day-today{background:var(--pri-c)!important}
+html.iux .fc .fc-event{border:0!important;border-radius:10px!important;background:var(--ter-c)!important;color:var(--on-ter-c)!important;padding:1px 6px}
+html.iux .fc .fc-event *{color:inherit!important}
+html.iux .app-calendar-sidebar,html.iux .app-calendar-content{background:transparent!important}
+html.iux .btn-toggle-sidebar{width:100%}
+
+/* profile: tonal palette instead of the old purple */
+html.iux .timeline-item{border-color:var(--line)!important}
+html.iux .timeline-point,html.iux .timeline-point-primary{background:var(--pri)!important;border-color:var(--pri-c)!important;box-shadow:0 0 0 4px var(--pri-c)!important}
+html.iux .timeline-event{color:var(--ink)}
+html.iux .timeline-event .text-muted,html.iux .timeline-header small{color:var(--ink-2)!important}
+html.iux .card-text.text-uppercase,html.iux .text-uppercase.text-muted{color:var(--pri)!important;font-weight:700;letter-spacing:.8px;font-size:12px}
+html.iux .list-unstyled li{padding:6px 0;color:var(--ink)}
+html.iux .list-unstyled li :is(span,.fw-semibold){color:var(--ink)}
+html.iux .avatar-initial,html.iux .bg-label-info,html.iux .bg-label-warning,html.iux .bg-label-primary{background:var(--pri-c)!important;color:var(--on-pri-c)!important;border-radius:14px}
+
+/* votes / read buttons in forum and blog lists */
+html.iux .btn-sm{min-height:36px!important;padding:6px 16px!important;border-radius:18px!important;font-size:13px}
+html.iux .btn-icon{min-width:40px;width:40px;height:40px;padding:0!important;display:inline-grid;place-items:center}
+html.iux .article-votes .btn{margin-right:6px}
+html.iux .btn-outline-danger{background:var(--err-c)!important;color:var(--err)!important;border:0!important}
+html.iux[data-iux-theme=dark] .btn-outline-danger{color:var(--on-pri-c)!important}
+
+/* standalone pages: ID card, fee receipt print, quiz result */
+html.iux body.iux-plain{padding:8px 12px calc(var(--dock-h,134px) + 24px)!important}
+html.iux .iux-idcard{max-width:420px;margin:12px auto!important;padding:18px 14px!important;border-radius:32px!important;background:var(--pri-c)!important;color:var(--on-pri-c)!important}
+html.iux .iux-idcard :is(span,small,b,td){color:var(--on-pri-c)!important}
+html.iux .iux-idcard img{max-width:100%}
+html.iux .iux-idcard img[style*="border-radius:50%"]{border-color:var(--pri)!important}
+html.iux .iux-idcard table{background:var(--sf-l);border-radius:20px;padding:6px}
+html.iux .iux-idcard table :is(td,small){color:var(--ink)!important}
+html.iux .iux-receipt{max-width:100%;overflow-x:auto;border-radius:24px;background:#fff;padding:6px;box-shadow:var(--e1)}
+html.iux .iux-receipt .BigBox{background:#fff;color:#111;max-width:none}
+html.iux .success-card{width:auto!important;max-width:520px!important;margin:12px auto!important;padding:28px 22px!important;border-radius:32px!important;background:var(--sf-l)!important;box-shadow:none!important;color:var(--ink)!important;text-align:center}
+html.iux .success-card *{color:inherit}
+html.iux .success-icon{display:grid!important;place-items:center;width:84px;height:84px;margin:0 auto 12px!important;border-radius:50%!important;background:var(--pri-c)!important;color:var(--on-pri-c)!important;font-size:40px!important}
+html.iux .success-title{font:600 24px var(--f)!important;color:var(--ink)!important}
+html.iux .success-card .details{margin:16px 0;padding:14px 18px;border-radius:24px;background:var(--sf-c)!important;text-align:left}
+html.iux .success-card .details p{margin:6px 0}
+html.iux .success-card .text-success,html.iux .success-card .text-primary{color:var(--pri)!important}
+html.iux .btn-home{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 28px;border-radius:24px;background:var(--pri)!important;color:var(--on-pri)!important;text-decoration:none;font:600 15px var(--f)}
+html.iux .footer-text{margin-top:16px;font-size:12px;color:var(--ink-2)!important}
+
+/* courses: quiz, unit notes, engagement, bookmarks, partner cards */
+html.iux-lms .content-wrapper .card[style*="background"]{background:var(--sf-l)!important}
+html.iux-lms .content-wrapper h2[style*="color"],html.iux-lms .content-wrapper h3[style]{color:var(--ink)!important;font:600 22px/1.3 var(--f)!important;text-align:left!important}
+html.iux-lms .content-wrapper ol{padding-left:22px;line-height:1.6}
+html.iux-lms .content-wrapper .card{margin-left:12px;margin-right:12px}
+html.iux-lms .content-wrapper .row>[class*=col-]{padding-left:0;padding-right:0}
+html.iux-lms .content-wrapper section>.row{margin:0}
+html.iux-lms .card-title{font:600 18px var(--f);color:var(--ink)}
+html.iux-lms .data-list-view-header{padding:0 4px}
+html.iux-lms :is(.jobs,.col-xl-6,.col-md-6)>.card img,html.iux-lms .content-wrapper section img.img-fluid{width:100%;height:auto;border-radius:24px;display:block}
+html.iux-lms .content-wrapper section :is(.col-xl-6,.col-md-6)>.card,html.iux-lms .content-wrapper section :is(.col-xl-6,.col-md-6)>a{margin-bottom:12px;overflow:hidden}
+html.iux-lms .table-bordered :is(td,th){border:0!important}
+html.iux-lms .note-editor.note-frame{border:1px solid var(--outline)!important;border-radius:20px!important;overflow:hidden;background:transparent}
+html.iux-lms .note-toolbar{background:var(--sf-c)!important;border:0!important;padding:6px!important;display:flex;flex-wrap:wrap;gap:4px}
+html.iux-lms .note-toolbar .btn{min-height:36px!important;padding:4px 10px!important;border-radius:12px!important;background:var(--sec-c)!important;color:var(--on-sec-c)!important}
+html.iux-lms .note-editable{background:var(--sf-lo)!important;color:var(--ink)!important;min-height:160px}
+html.iux-lms .note-statusbar{display:none}
+html.iux-lms .iux-lms-home+*,html.iux-lms .content-body>section{padding:0 4px}
+html.iux-lms form .form-group{margin-bottom:14px}
+html.iux-lms form .form-group :is(.col-lg-3,.col-lg-9){width:100%;max-width:100%;flex:0 0 100%}
+html.iux-lms .content-wrapper a.btn[href*="unit"],html.iux-lms .content-wrapper .btn{margin:2px 0}
+
+/* ================= public site (iulonline.in pages outside the portal) ================= */
+html.iux-site body{background:var(--sf)!important;color:var(--ink);padding-top:0}
+html.iux-site #top-bar{width:100%!important;padding:8px 12px 0}
+html.iux-site #top-bar p{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin:0}
+html.iux-site #top-bar br{display:none}
+html.iux-site #top-bar a{display:inline-flex!important;align-items:center;gap:6px;min-height:40px;padding:0 16px!important;border-radius:20px!important;background:var(--sec-c)!important;color:var(--on-sec-c)!important;font:600 13px var(--f)!important;text-decoration:none;box-shadow:none!important}
+html.iux-site #top-bar a#link_2{background:var(--pri)!important;color:var(--on-pri)!important}
+html.iux-site #top-bar a[style*="orange"]{background:var(--ter-c)!important;color:var(--on-ter-c)!important}
+html.iux-site #top-bar a *{color:inherit!important}
+html.iux-site #in-logo1{max-width:70%;height:auto}
+html.iux-site header.header_sticky{position:static;background:var(--sf)!important;box-shadow:none!important;border:0!important;margin:8px 12px;border-radius:28px;background:var(--sf-l)!important;padding:6px 0}
+html.iux-site header .cmn-toggle-switch{float:right}
+html.iux-site header .cmn-toggle-switch span::before,html.iux-site header .cmn-toggle-switch span::after{background:var(--on-sec-c)!important}
+html.iux-site header .cmn-toggle-switch span{background:var(--on-sec-c)!important}
+html.iux-site .main-menu{background:var(--sf-c)!important;border-radius:28px!important;box-shadow:var(--e2)!important;overflow:hidden}
+html.iux-site .main-menu :is(a,li){color:var(--ink)!important;font-family:var(--f)!important;border-color:var(--line)!important}
+html.iux-site .main-menu ul{list-style:none;padding-left:0}
+html.iux-site .main-menu a{display:block;padding:12px 20px!important;font-size:16px!important}
+html.iux-site .main-menu a:hover{background:var(--pri-c)!important;color:var(--on-pri-c)!important}
+html.iux-site #breadcrumb{background:var(--sf-c)!important;margin:8px 12px;border-radius:20px;padding:0}
+html.iux-site #breadcrumb ul{margin:0;padding:10px 18px;display:flex;flex-wrap:wrap;gap:6px;list-style:none}
+html.iux-site #breadcrumb li,html.iux-site #breadcrumb a{color:var(--ink-2)!important;font:500 13px var(--f)}
+html.iux-site #breadcrumb li+li::before{content:"/";margin-right:6px}
+html.iux-site main :is(h1,h2,h3,h4,h5,h6){font-family:var(--f)!important;color:var(--ink)!important;letter-spacing:0;text-transform:none}
+html.iux-site main h2{font-size:24px!important;font-weight:600}
+html.iux-site main p,html.iux-site main li{color:var(--ink);line-height:1.6}
+html.iux-site main a{color:var(--pri)}
+html.iux-site main :is(.box_general,.box_general_3,.box_style_1,.box_style_2,.box_feat,.box_cat_home,.card,.cart){background:var(--sf-l)!important;border:0!important;border-radius:28px!important;box-shadow:none!important;color:var(--ink)!important}
+html.iux-site main .box_cat_home{display:grid;place-items:center;padding:20px;margin-bottom:12px;min-height:140px}
+html.iux-site main .box_cat_home img{max-height:96px;width:auto;max-width:100%;object-fit:contain}
+html.iux-site main .main_title{background:transparent!important;margin:12px;padding:0}
+html.iux-site main .main_title img{border-radius:28px}
+html.iux-site main :is(label,span,b)[style*="background:yellow"],html.iux-site main :is(label,span,b,a)[style*="background:green"]{background:var(--ter-c)!important;color:var(--on-ter-c)!important;padding:4px 12px;border-radius:12px}
+html.iux-site main :is(.btn_1,.btn,button,input[type=submit],input[type=button],a.btn_full){display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 28px!important;border:0!important;border-radius:24px!important;background:var(--pri)!important;color:var(--on-pri)!important;font:600 15px var(--f)!important;text-transform:none!important;text-decoration:none;box-shadow:none!important;width:auto}
+html.iux-site main :is(.btn_1,.btn,button,input[type=submit],input[type=button]):active{border-radius:14px!important}
+html.iux-site main :is(.btn_1,.btn) *{color:inherit!important}
+html.iux-site main form[style*="gradient"],html.iux-site main :is(div,form)[style*="linear-gradient"]{background:var(--sf-l)!important;border-radius:28px;padding:20px;color:var(--ink)!important}
+html.iux-site main :is(div,form)[style*="linear-gradient"] :is(h1,h2,h3,h4,label,p){color:var(--ink)!important}
+html.iux-site main :is(input:not([type=checkbox]):not([type=radio]):not([type=submit]),select,textarea){min-height:56px;border-radius:16px!important;border:1px solid var(--outline)!important;background:transparent!important;color:var(--ink)!important;padding:0 16px;width:100%;font:400 16px var(--f)}
+html.iux-site main textarea{padding:14px 16px;min-height:120px}
+html.iux-site main :is(table){width:100%;border-radius:20px;overflow:hidden}
+html.iux-site main table :is(td,th){border-color:var(--line)!important;padding:12px!important;color:var(--ink)}
+html.iux-site main .carousel{border-radius:28px;overflow:hidden;margin:8px 12px}
+html.iux-site main .carousel-control-prev,html.iux-site main .carousel-control-next{opacity:1}
+html.iux-site main .carousel-indicators li{border-radius:50%;background:var(--sf-hh)}
+html.iux-site main .carousel-indicators .active{background:var(--pri)}
+html.iux-site main .container{padding-left:12px;padding-right:12px}
+html.iux-site main .margin_60,html.iux-site main .margin_120_95{padding-top:24px;padding-bottom:24px}
+html.iux-site hr{border-color:var(--line)}
+html.iux-site footer{margin:16px 12px 24px;border:0!important;border-radius:32px;background:var(--sf-c)!important;color:var(--ink)!important;padding:8px 0}
+html.iux-site footer :is(p,li,span,h5,h6,small){color:var(--ink)!important;font-family:var(--f)}
+html.iux-site footer h5 a{color:var(--pri)!important;font-weight:700;text-decoration:none}
+html.iux-site footer a{color:var(--ink)!important;text-decoration:none}
+html.iux-site footer .links li{padding:4px 0}
+html.iux-site footer img[style*="border"]{border:0!important;background:#fff;padding:6px;border-radius:20px!important;height:auto}
+html.iux-site #toTop{background:var(--pri)!important;border-radius:16px;color:var(--on-pri)!important}
+@media(min-width:900px){
+  html.iux-site main .container,html.iux-site header .container{max-width:1100px;margin:0 auto}
+  html.iux-site header.header_sticky,html.iux-site #breadcrumb,html.iux-site footer{max-width:1180px;margin-left:auto;margin-right:auto}
+  html.iux-site .main-menu ul{display:flex;flex-wrap:wrap}
+}
+html.iux.iux-portal table.iux-stack td[data-label=""]{display:block}
+html.iux.iux-portal table.iux-stack td[data-label=""]:not(:first-child){color:var(--ink-2)!important;font-size:14px}
+html.iux .card .card{background:transparent!important;margin-bottom:0}
+html.iux .card .card .card-body{padding:0!important}
+html.iux .iux-idcard{box-sizing:border-box;width:auto!important;overflow:hidden}
+html.iux .iux-idcard table{width:100%!important;table-layout:fixed}
+html.iux .iux-idcard table td{padding:8px 4px!important;font-size:12px}
+html.iux .iux-idcard table img{max-width:100%;height:auto!important}
+html.iux .fc .fc-button-group>.fc-button{margin:0!important}
+html.iux .fc .fc-button-group{display:inline-flex}
+html.iux .fc .fc-toolbar-chunk{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+html.iux .fc .fc-button:disabled{opacity:.5}
+html.iux body.iux-plain{display:block!important;height:auto!important;min-height:0!important;width:auto!important;overflow-x:hidden}
+html.iux body.iux-plain .success-card{box-sizing:border-box;width:auto!important}
+html.iux-lms .content-wrapper .card{margin-top:12px}
+html.iux-lms .content-wrapper .card .card{margin:0}
+html.iux-site #breadcrumb :is(.container,div,nav){background:transparent!important}
+html.iux-site header.header_sticky :is(#logo,.container,.row,div){background:transparent!important}
