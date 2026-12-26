@@ -147,7 +147,8 @@ public class MainActivity extends Activity {
                 showBar(url);
                 if (onSite(url)) {
                     failedUrl = null; cover();
-                    v.evaluateJavascript("document.documentElement.dataset.iuxTheme='" + (Ui.dark(MainActivity.this) ? "dark" : "light") + "'", null);
+                    // The page has no root element yet during some navigations (after a sign-in, for example), so check first.
+                    v.evaluateJavascript("(function(){var d=document.documentElement;if(d)d.dataset.iuxTheme='" + (Ui.dark(MainActivity.this) ? "dark" : "light") + "'})()", null);
                 } else reveal();
                 int mode = cacheOnlyOnce ? WebSettings.LOAD_CACHE_ONLY : online() ? WebSettings.LOAD_DEFAULT : WebSettings.LOAD_CACHE_ELSE_NETWORK;
                 cacheOnlyOnce = false;
@@ -670,10 +671,12 @@ public class MainActivity extends Activity {
 
     void inject(WebView v) {
         if (!onSite(v.getUrl())) return;
-        v.evaluateJavascript("(function(){function run(){if(window.__iux||!document.body)return;window.__iux=1;window.__iulapp=1;window.__zoom="
+        v.evaluateJavascript("(function(){function run(){if(window.__iux||!document.body)return;window.__iux=1;window.__iulapp=1;window.addEventListener('error',function(e){console.error('script error: '+e.message+' | line '+e.lineno+':'+e.colno+' | '+String((e.error&&e.error.stack)||'').split('\\n').slice(0,3).join(' <- '))});window.__zoom="
             + zoomOn() + ";window.__dark=" + Ui.sys(this) + ";window.__hasLogin=" + prefs().contains("data") + ";window.__iulv=" + versionJson() + ";"
             + "var st=document.createElement('style');st.textContent=" + JSONObject.quote(asset("style.css"))
-            + ";document.head.appendChild(st);" + asset("content.js") + "\n}"
+            + ";try{document.head.appendChild(st);" + asset("content.js")
+            // If the page script fails, say where, and still show the page right away instead of keeping the cover up for ten seconds.
+            + "\n}catch(e){console.error('content.js failed: '+e.message+' | '+String(e.stack).split('\\n').slice(0,3).join(' <- '));setTimeout(function(){var r=document.documentElement;if(r)r.classList.add('iux-ready');window.__iuxReady=1;},300)}}"
             + "if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();})()", null);
     }
 
