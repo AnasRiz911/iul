@@ -41,6 +41,8 @@ final class SiteCache {
             if (!"GET".equals(q.getMethod()) || !"https".equals(u.getScheme()) || q.isForMainFrame() || u.getHost() == null) return null;
             Map<String, String> rh = q.getRequestHeaders();
             if (rh.containsKey("Range")) return null;
+            // Anything tied to a sign-in attempt (the captcha picture above all) must always come fresh from the server.
+            if (u.toString().toLowerCase(Locale.ROOT).matches(".*(captcha|captch|securimage|security|verify|otp|token|csrf|nocache|random).*")) return null;
             long ttl = ttl(u.getPath() == null ? "" : u.getPath().toLowerCase(Locale.ROOT));
             if (ttl == 0) return null;
             String key = sha1(u.toString());
@@ -68,6 +70,8 @@ final class SiteCache {
             c.setInstanceFollowRedirects(true);
             String[] pass = { "User-Agent", "Accept", "Accept-Language" };
             for (String h : pass) if (rh.get(h) != null) c.setRequestProperty(h, rh.get(h));
+            String ck = android.webkit.CookieManager.getInstance().getCookie(url);
+            if (ck != null && ck.length() > 0) c.setRequestProperty("Cookie", ck);
             if (c.getResponseCode() != 200 || c.getContentLength() > LIMIT) return null;
             File tmp = new File(dir, key + ".t");
             long total = 0;

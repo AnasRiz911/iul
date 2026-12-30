@@ -307,11 +307,20 @@
       w.append(el('span', { className: 'iux-lead' }, svg(inp === pw ? 'lock' : inp === code ? 'key' : 'person')), inp);
       wraps.set(inp, w);
     });
+    // a fresh captcha picture is requested at the start and after every refusal, so the picture on screen is the one the site expects
+    let bustCaptcha = () => {}, lastErr = '';
     // the captcha picture and its reload control travel with the captcha field
     if (code) {
       const home = holders.get(code) || form;
       const pic = home.querySelector('img') || form.querySelector('img');
       const w = wraps.get(code);
+      bustCaptcha = () => {
+        try {
+          const raw = pic && pic.getAttribute('src'); if (!raw || /^(data|blob):/i.test(raw)) return;
+          const u = new URL(raw, location.href); u.searchParams.set('_iux', Date.now()); pic.src = u.href;
+        } catch {}
+      };
+      setTimeout(() => bustCaptcha(), 300);
       if (pic) { const tile = el('span', { className: 'iux-cap' }); tile.append(pic); [...home.querySelectorAll('a, button')].filter(b => b !== submit && !b.contains(code) && (!b.textContent.trim() || /refresh|reload/i.test(b.textContent + b.title))).forEach(b => tile.append(b)); w.before(el('div', { className: 'iux-capbar' }, el('span', { textContent: 'Type the code you see' }), tile)); }
     }
     holders.forEach((h, inp) => { if (h && !h.querySelector('input, img') && h !== form) h.classList.add('iux-gone'); else if (h) h.classList.add('iux-loose'); });
@@ -410,6 +419,8 @@
       });
       const text = [...new Set(found)].slice(0, 2).join(' \u00B7 ');
       if (text) keep(text);
+      if (text && text !== lastErr) { lastErr = text; bustCaptcha(); if (code) code.value = ''; }
+      else if (!text) lastErr = '';
       const show = text || recall();
       if (show) { msg.textContent = show; msg.style.display = ''; } else msg.style.display = 'none';
     };
